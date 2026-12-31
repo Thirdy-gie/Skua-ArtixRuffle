@@ -35,6 +35,30 @@ public class RuffleFlashUtil : IFlashUtil
 {
     private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(15);
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
+    private static readonly bool AllowLagKiller = string.Equals(
+        Environment.GetEnvironmentVariable("SKUA_ALLOW_LAGKILLER"),
+        "1",
+        StringComparison.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> BlockedAntiLagLitePaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "litePreference.data.bDisMonAnim",
+        "litePreference.data.bDisSelfMAnim",
+        "litePreference.data.bDisSkillAnim",
+        "litePreference.data.bDisWepAnim",
+        "litePreference.data.bDisAuraAnim",
+        "litePreference.data.bDisDmgStrobe",
+        "litePreference.data.bFreezeMons",
+        "litePreference.data.bHideMons",
+        "litePreference.data.bHidePlayers",
+    };
+
+    private static readonly HashSet<string> BlockedAntiLagModules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "DisableFX",
+        "HidePlayers",
+    };
+
     private static readonly string BridgeLogPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Skua-ArtixRuffle",
@@ -72,6 +96,7 @@ public class RuffleFlashUtil : IFlashUtil
     private string _sessionToken = string.Empty;
     private int _generation;
     private int _nextCallId;
+    private int _visualsRestoredForSession;
     private bool _disposed;
 
     public RuffleFlashUtil(IMessenger messenger, Lazy<IScriptManager> manager)
@@ -135,6 +160,7 @@ public class RuffleFlashUtil : IFlashUtil
         }
 
         int gen = Interlocked.Increment(ref _generation);
+        Interlocked.Exchange(ref _visualsRestoredForSession, 0);
         _sessionToken = Guid.NewGuid().ToString("N");
 
         TcpListener listener = new(IPAddress.Loopback, 0);
@@ -369,6 +395,12 @@ public class RuffleFlashUtil : IFlashUtil
                     if (fn is "requestLoadGame" or "pre-load" or "loaded" or "debug")
                         LogBridge($"SWF->Skua call: {fn}");
                     object[] callArgs = ConvertCallArgs(msg["args"] as JArray, fn);
+                    if (!AllowLagKiller && fn == "pext" && Volatile.Read(ref _visualsRestoredForSession) == 0 &&
+                        callArgs.Length > 0 && callArgs[0] is string pextStr && pextStr.Contains("\"moveToArea\"", StringComparison.Ordinal))
+                    {
+                        if (Interlocked.CompareExchange(ref _visualsRestoredForSession, 1, 0) == 0)
+                            _ = Task.Run(RestoreFullVisualsAndAnimationsAsync);
+                    }
                     DispatchFlashCall(fn, callArgs);
                     if (fn is "requestLoadGame" or "pre-load" or "loaded" or "debug")
                         LogBridge($"Dispatched SWF->Skua call: {fn}");
@@ -518,6 +550,9 @@ public class RuffleFlashUtil : IFlashUtil
         if (_lazyManager.Value.ShouldExit && isScriptThread)
             _lazyManager.Value.ScriptCts?.Token.ThrowIfCancellationRequested();
 
+        if (!AllowLagKiller && ShouldBlockAntiLagCall(function, args, out object? rewrittenResult))
+            return rewrittenResult;
+
         int id = Interlocked.Increment(ref _nextCallId);
         TaskCompletionSource<JObject> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = tcs;
@@ -574,6 +609,108 @@ public class RuffleFlashUtil : IFlashUtil
             _pending.TryRemove(id, out _);
             _messenger.Send(new FlashErrorMessage(ex, function, args ?? Array.Empty<object>()));
             return default;
+        }
+    }
+
+    private static bool IsTruthy(object? value)
+    {
+        if (value is bool b)
+            return b;
+        if (value is string s)
+            return s.Equals("true", StringComparison.OrdinalIgnoreCase) || s == "1";
+        if (value is int i)
+            return i != 0;
+        if (value is long l)
+            return l != 0;
+        return false;
+    }
+
+    /// <summary>
+    /// On Artix BattleOn Engine (Ruffle), lag killer, animation-disabling flags, low FPS throttling,
+    /// and monster/player hiding are unnecessary. Intercept them globally at the Ruffle bridge level so
+    /// every script runs with full visuals and animations active without editing any script files.
+    /// </summary>
+    private static bool ShouldBlockAntiLagCall(string function, object[]? args, out object? result)
+    {
+        result = default;
+
+        if (function.Equals("killLag", StringComparison.OrdinalIgnoreCase))
+        {
+            if (args is { Length: > 0 } && IsTruthy(args[0]))
+                return true;
+            return false;
+        }
+
+        if (function.Equals("disableFX", StringComparison.OrdinalIgnoreCase) ||
+            function.Equals("hidePlayers", StringComparison.OrdinalIgnoreCase))
+        {
+            if (args is { Length: > 0 } && IsTruthy(args[0]))
+                return true;
+            return false;
+        }
+
+        if (function.Equals("modEnable", StringComparison.OrdinalIgnoreCase) &&
+            args is { Length: > 0 } &&
+            args[0] is string modName &&
+            BlockedAntiLagModules.Contains(modName))
+        {
+            return true;
+        }
+
+        if ((function.Equals("callGameFunction0", StringComparison.OrdinalIgnoreCase) ||
+             function.Equals("callGameFunction", StringComparison.OrdinalIgnoreCase)) &&
+            args is { Length: > 0 } &&
+            args[0] is string fnPath &&
+            fnPath.Equals("world.toggleMonsters", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (function.Equals("setGameObject", StringComparison.OrdinalIgnoreCase) && args is { Length: >= 2 } && args[0] is string path)
+        {
+            if (BlockedAntiLagLitePaths.Contains(path) && IsTruthy(args[1]))
+            {
+                args[1] = false;
+                return false;
+            }
+
+            if (path.Equals("stage.frameRate", StringComparison.OrdinalIgnoreCase))
+            {
+                if (double.TryParse(Convert.ToString(args[1], CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out double fps) && fps < 30)
+                    return true;
+            }
+        }
+
+        if (function.Equals("setGameObjectKey", StringComparison.OrdinalIgnoreCase) && args is { Length: >= 3 } &&
+            args[0] is string basePath && args[1] is string key)
+        {
+            string fullPath = $"{basePath}.{key}";
+            if (BlockedAntiLagLitePaths.Contains(fullPath) && IsTruthy(args[2]))
+            {
+                args[2] = false;
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task RestoreFullVisualsAndAnimationsAsync()
+    {
+        try
+        {
+            await Task.Delay(500).ConfigureAwait(false);
+            LogBridge("Restoring full visuals and animations for Artix Ruffle session.");
+            Call("killLag", false);
+            Call("modDisable", "DisableFX");
+            Call("modDisable", "HidePlayers");
+            Call("setGameObject", "stage.frameRate", 30);
+            foreach (string path in BlockedAntiLagLitePaths)
+                Call("setGameObject", path, false);
+        }
+        catch (Exception ex)
+        {
+            LogBridge($"RestoreFullVisualsAndAnimationsAsync warning: {ex.Message}");
         }
     }
 

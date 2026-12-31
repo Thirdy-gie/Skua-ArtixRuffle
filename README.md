@@ -63,10 +63,17 @@ If you edited files in `Skua.AS3` and want to recompile `skua.swf` too (requires
 - **Pop Out Engine / Dock Engine:** Detach Artix BattleOn Engine into its own standalone window or re-dock it inside Skua at any time. Scripts continue running seamlessly in both modes.
 - **Reload Engine:** Cleanly restarts Artix BattleOn Engine and reconnects the Skua bridge.
 
+### Full Visuals & Animations Always Active (No Lag Killer)
+Because Artix BattleOn Engine runs AQW smoothly without Adobe Flash's lag, **Skua-ArtixRuffle automatically disables lag-killer / anti-lag overrides across every script** (including `CoreBots.cs`, `CoreFarms.cs`, custom scripts, and hotkeys) without modifying your script files:
+- Blocks `LagKiller` (`killLag`), `DisableFX`, `HidePlayers`, `world.toggleMonsters`, and low FPS throttling (`stage.frameRate < 30`).
+- Forces AQW Lite animation flags (`DisableSkillAnimation`, `DisableWeaponAnimation`, `DisableMonsterAnimation`, `DisableSelfAnimation`, `DisableAuraAnimations`, `DisableDamageStrobe`, `FreezeMonsterPosition`, `InvisibleMonsters`, `HidePlayers`) to stay enabled/visible and automatically restores them on login.
+- Set `SKUA_ALLOW_LAGKILLER=1` if you ever want to re-enable legacy lag killer behavior.
+
 ### Environment Variables (Optional)
 | Variable | Purpose |
 | --- | --- |
 | `SKUA_RUFFLE_ENGINE` | Custom full path to `Artix Games Launcher.exe` if installed in a non-standard folder. |
+| `SKUA_ALLOW_LAGKILLER=1` | Re-enable legacy Lag Killer and anti-lag animation disabling (off by default on Ruffle). |
 | `SKUA_USE_CLEANFLASH=1` | Fall back to legacy CleanFlash (`AxShockwaveFlash`) mode if needed. |
 
 ---
