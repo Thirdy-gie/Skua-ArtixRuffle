@@ -33,6 +33,16 @@
                 <StackPanel
                     DockPanel.Dock="Right"
                     Orientation="Horizontal">
+                    <CheckBox
+                        x:Name="AllowLagKillerCheckBox"
+                        Margin="0,0,10,0"
+                        VerticalAlignment="Center"
+                        Checked="AllowLagKillerCheckBox_Changed"
+                        Content="Allow Lag Killer"
+                        FontSize="11"
+                        Foreground="#CBD5E1"
+                        ToolTip="Unchecked (default): Full VFX, SFX, and animations stay active across all scripts. Checked: Allows scripts and options to activate Lag Killer and disable animations."
+                        Unchecked="AllowLagKillerCheckBox_Changed" />
                     <Button
                         x:Name="PopOutButton"
                         Height="20"

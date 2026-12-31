@@ -29,6 +29,9 @@ public partial class GameContainerUserControl : UserControl
         _embedder = new RuffleWindowEmbedder(_ruffleHostPanel);
         gameContainer.Child = _ruffleHostPanel;
 
+        if (_bot.Flash is RuffleFlashUtil ruffleFlash)
+            AllowLagKillerCheckBox.IsChecked = ruffleFlash.AllowLagKiller;
+
         WeakReferenceMessenger.Default.Register<GameContainerUserControl, FlashChangedMessage<AxShockwaveFlash>>(this, FlashChanged);
         WeakReferenceMessenger.Default.Register<GameContainerUserControl, RuffleEngineStartedMessage>(this, RuffleStarted);
         WeakReferenceMessenger.Default.Register<GameContainerUserControl, RuffleBridgeReadyMessage>(this, RuffleBridgeReady);
@@ -128,6 +131,14 @@ public partial class GameContainerUserControl : UserControl
         {
             _embedder.Dock();
             PopOutButton.Content = "Pop Out Engine";
+        }
+    }
+
+    private void AllowLagKillerCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_bot.Flash is RuffleFlashUtil ruffleFlash)
+        {
+            ruffleFlash.AllowLagKiller = AllowLagKillerCheckBox.IsChecked == true;
         }
     }
 

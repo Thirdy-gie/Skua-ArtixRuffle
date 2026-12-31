@@ -35,10 +35,6 @@ public class RuffleFlashUtil : IFlashUtil
 {
     private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(15);
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
-    private static readonly bool AllowLagKiller = string.Equals(
-        Environment.GetEnvironmentVariable("SKUA_ALLOW_LAGKILLER"),
-        "1",
-        StringComparison.OrdinalIgnoreCase);
 
     private static readonly HashSet<string> BlockedAntiLagLitePaths = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -48,6 +44,11 @@ public class RuffleFlashUtil : IFlashUtil
         "litePreference.data.bDisWepAnim",
         "litePreference.data.bDisAuraAnim",
         "litePreference.data.bDisDmgStrobe",
+        "litePreference.data.bDisDmgDisplay",
+        "litePreference.data.bDisHealBubble",
+        "litePreference.data.bDisGround",
+        "litePreference.data.bDisSoundFX",
+        "litePreference.data.bCachePlayers",
         "litePreference.data.bFreezeMons",
         "litePreference.data.bHideMons",
         "litePreference.data.bHidePlayers",
@@ -83,6 +84,7 @@ public class RuffleFlashUtil : IFlashUtil
 
     private readonly IMessenger _messenger;
     private readonly Lazy<IScriptManager> _lazyManager;
+    private readonly ISettingsService _settingsService;
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JObject>> _pending = new();
     private readonly Channel<(string Name, object[] Args)> _eventChannel = Channel.CreateUnbounded<(string, object[])>(
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
@@ -97,13 +99,34 @@ public class RuffleFlashUtil : IFlashUtil
     private int _generation;
     private int _nextCallId;
     private int _visualsRestoredForSession;
+    private volatile bool _allowLagKiller;
     private bool _disposed;
 
-    public RuffleFlashUtil(IMessenger messenger, Lazy<IScriptManager> manager)
+    public const string AllowLagKillerSettingKey = "RuffleAllowLagKiller";
+
+    public RuffleFlashUtil(IMessenger messenger, Lazy<IScriptManager> manager, ISettingsService settingsService)
     {
         _messenger = messenger;
         _lazyManager = manager;
+        _settingsService = settingsService;
+        _allowLagKiller = string.Equals(Environment.GetEnvironmentVariable("SKUA_ALLOW_LAGKILLER"), "1", StringComparison.OrdinalIgnoreCase)
+            || _settingsService.Get(AllowLagKillerSettingKey, false);
         _ = Task.Run(ProcessFlashCallChannelAsync);
+    }
+
+    public bool AllowLagKiller
+    {
+        get => _allowLagKiller;
+        set
+        {
+            if (_allowLagKiller == value)
+                return;
+            _allowLagKiller = value;
+            try { _settingsService.Set(AllowLagKillerSettingKey, value); } catch { }
+            LogBridge($"AllowLagKiller set to {value}");
+            if (!value && _writer is not null)
+                _ = Task.Run(() => RestoreFullVisualsAndAnimationsAsync(reassertAfterDelay: false));
+        }
     }
 
     public event FlashCallHandler? FlashCall;
@@ -395,11 +418,11 @@ public class RuffleFlashUtil : IFlashUtil
                     if (fn is "requestLoadGame" or "pre-load" or "loaded" or "debug")
                         LogBridge($"SWF->Skua call: {fn}");
                     object[] callArgs = ConvertCallArgs(msg["args"] as JArray, fn);
-                    if (!AllowLagKiller && fn == "pext" && Volatile.Read(ref _visualsRestoredForSession) == 0 &&
+                    if (!_allowLagKiller && fn == "pext" && Volatile.Read(ref _visualsRestoredForSession) == 0 &&
                         callArgs.Length > 0 && callArgs[0] is string pextStr && pextStr.Contains("\"moveToArea\"", StringComparison.Ordinal))
                     {
                         if (Interlocked.CompareExchange(ref _visualsRestoredForSession, 1, 0) == 0)
-                            _ = Task.Run(RestoreFullVisualsAndAnimationsAsync);
+                            _ = Task.Run(() => RestoreFullVisualsAndAnimationsAsync(reassertAfterDelay: true));
                     }
                     DispatchFlashCall(fn, callArgs);
                     if (fn is "requestLoadGame" or "pre-load" or "loaded" or "debug")
@@ -550,7 +573,7 @@ public class RuffleFlashUtil : IFlashUtil
         if (_lazyManager.Value.ShouldExit && isScriptThread)
             _lazyManager.Value.ScriptCts?.Token.ThrowIfCancellationRequested();
 
-        if (!AllowLagKiller && ShouldBlockAntiLagCall(function, args, out object? rewrittenResult))
+        if (!_allowLagKiller && ShouldBlockAntiLagCall(function, args, out object? rewrittenResult))
             return rewrittenResult;
 
         int id = Interlocked.Increment(ref _nextCallId);
@@ -680,6 +703,13 @@ public class RuffleFlashUtil : IFlashUtil
                 return false;
             }
 
+            if (path.Equals("litePreference.data.sCrowd", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(Convert.ToString(args[1], CultureInfo.InvariantCulture), "off", StringComparison.OrdinalIgnoreCase))
+            {
+                args[1] = "off";
+                return false;
+            }
+
             if (path.Equals("stage.frameRate", StringComparison.OrdinalIgnoreCase))
             {
                 if (double.TryParse(Convert.ToString(args[1], CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out double fps) && fps < 30)
@@ -701,22 +731,30 @@ public class RuffleFlashUtil : IFlashUtil
         return false;
     }
 
-    private async Task RestoreFullVisualsAndAnimationsAsync()
+    private async Task RestoreFullVisualsAndAnimationsAsync(bool reassertAfterDelay)
     {
         try
         {
-            await Task.Delay(800).ConfigureAwait(false);
-            LogBridge("Restoring full visuals and animations (including world.showAnimations=true) for Artix Ruffle session.");
+            if (reassertAfterDelay)
+                await Task.Delay(800).ConfigureAwait(false);
+            if (_allowLagKiller)
+                return;
+            LogBridge("Restoring full visuals, VFX, SFX, and animations for Artix Ruffle session.");
             Call("killLag", false);
             Call("modDisable", "DisableFX");
             Call("modDisable", "HidePlayers");
             Call("setGameObject", "stage.frameRate", 30);
             Call("setGameObject", "world.showAnimations", true);
+            Call("setGameObject", "litePreference.data.sCrowd", "off");
             foreach (string path in BlockedAntiLagLitePaths)
                 Call("setGameObject", path, false);
-            // Re-assert world.showAnimations once more after initUserDatas finishes loading server prefs (ia1 bit 17)
-            await Task.Delay(2000).ConfigureAwait(false);
-            Call("setGameObject", "world.showAnimations", true);
+            if (reassertAfterDelay)
+            {
+                // Re-assert world.showAnimations once more after initUserDatas finishes loading server prefs (ia1 bit 17)
+                await Task.Delay(2000).ConfigureAwait(false);
+                if (!_allowLagKiller)
+                    Call("setGameObject", "world.showAnimations", true);
+            }
         }
         catch (Exception ex)
         {
