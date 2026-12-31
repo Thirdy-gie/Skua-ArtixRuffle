@@ -123,9 +123,13 @@ public class RuffleFlashUtil : IFlashUtil
                 return;
             _allowLagKiller = value;
             try { _settingsService.Set(AllowLagKillerSettingKey, value); } catch { }
-            LogBridge($"AllowLagKiller set to {value}");
-            if (!value && _writer is not null)
-                _ = Task.Run(() => RestoreFullVisualsAndAnimationsAsync(reassertAfterDelay: false));
+            LogBridge($"LagKiller mode set to {value}");
+            if (_writer is not null)
+            {
+                _ = value
+                    ? Task.Run(() => ApplyLagKillerModeAsync(reassertAfterDelay: false))
+                    : Task.Run(() => RestoreFullVisualsAndAnimationsAsync(reassertAfterDelay: false));
+            }
         }
     }
 
@@ -418,11 +422,15 @@ public class RuffleFlashUtil : IFlashUtil
                     if (fn is "requestLoadGame" or "pre-load" or "loaded" or "debug")
                         LogBridge($"SWF->Skua call: {fn}");
                     object[] callArgs = ConvertCallArgs(msg["args"] as JArray, fn);
-                    if (!_allowLagKiller && fn == "pext" && Volatile.Read(ref _visualsRestoredForSession) == 0 &&
+                    if (fn == "pext" && Volatile.Read(ref _visualsRestoredForSession) == 0 &&
                         callArgs.Length > 0 && callArgs[0] is string pextStr && pextStr.Contains("\"moveToArea\"", StringComparison.Ordinal))
                     {
                         if (Interlocked.CompareExchange(ref _visualsRestoredForSession, 1, 0) == 0)
-                            _ = Task.Run(() => RestoreFullVisualsAndAnimationsAsync(reassertAfterDelay: true));
+                        {
+                            _ = _allowLagKiller
+                                ? Task.Run(() => ApplyLagKillerModeAsync(reassertAfterDelay: true))
+                                : Task.Run(() => RestoreFullVisualsAndAnimationsAsync(reassertAfterDelay: true));
+                        }
                     }
                     DispatchFlashCall(fn, callArgs);
                     if (fn is "requestLoadGame" or "pre-load" or "loaded" or "debug")
@@ -729,6 +737,37 @@ public class RuffleFlashUtil : IFlashUtil
         }
 
         return false;
+    }
+
+    private async Task ApplyLagKillerModeAsync(bool reassertAfterDelay)
+    {
+        try
+        {
+            if (reassertAfterDelay)
+                await Task.Delay(800).ConfigureAwait(false);
+            if (!_allowLagKiller)
+                return;
+            LogBridge("Applying Lag Killer mode (disabling visuals, VFX, SFX, and animations).");
+            Call("killLag", true);
+            Call("modEnable", "DisableFX");
+            Call("modEnable", "HidePlayers");
+            Call("setGameObject", "world.showAnimations", false);
+            foreach (string path in BlockedAntiLagLitePaths)
+                Call("setGameObject", path, true);
+            if (reassertAfterDelay)
+            {
+                await Task.Delay(2000).ConfigureAwait(false);
+                if (_allowLagKiller)
+                {
+                    Call("killLag", true);
+                    Call("setGameObject", "world.showAnimations", false);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            LogBridge($"ApplyLagKillerModeAsync warning: {ex.Message}");
+        }
     }
 
     private async Task RestoreFullVisualsAndAnimationsAsync(bool reassertAfterDelay)

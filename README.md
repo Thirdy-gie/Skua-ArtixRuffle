@@ -60,9 +60,9 @@ If you edited files in `Skua.AS3` and want to recompile `skua.swf` too (requires
 ## Built-In Controls & Options
 
 ### Engine Toolbar (Top of Game Window)
-- **Allow Lag Killer (checkbox, unchecked by default):**
-  - **Unchecked (default):** Full visuals, VFX, SFX, and all animations stay active across every script.
-  - **Checked:** Lets scripts (like `CoreBots.cs`) and Skua's Options / `F6` hotkey activate Lag Killer and anti-lag toggles normally. Your choice is saved automatically.
+- **Lag Killer (checkbox, unchecked by default):**
+  - **Unchecked (default):** Full visuals, VFX, SFX, and all animations stay active across every script (blocking script anti-lag overrides).
+  - **Checked:** Immediately turns **Lag Killer ON** and turns off all animations, VFX, SFX, players, and monsters (and lets scripts control anti-lag options normally). Unchecking it immediately restores everything back on. Your choice is saved automatically.
 - **Pop Out Engine / Dock Engine:** Detach Artix BattleOn Engine into its own standalone window or re-dock it inside Skua at any time. Scripts continue running seamlessly in both modes.
 - **Reload Engine:** Cleanly restarts Artix BattleOn Engine and reconnects the Skua bridge.
 
@@ -70,8 +70,8 @@ If you edited files in `Skua.AS3` and want to recompile `skua.swf` too (requires
 Because Artix BattleOn Engine runs AQW smoothly without Adobe Flash's lag, **Skua-ArtixRuffle keeps all animations, VFX, and SFX enabled by default across every script** (including `CoreBots.cs`, `CoreFarms.cs`, custom scripts, and hotkeys) without modifying your script files:
 - Keeps `world.showAnimations = true`, `sCrowd = "off"`, and full frame rate (`stage.frameRate >= 30`).
 - Blocks `LagKiller` (`killLag`), `DisableFX`, `HidePlayers`, `world.toggleMonsters`, and AQW Lite anti-lag/SFX flags (`bDisSkillAnim`, `bDisWepAnim`, `bDisMonAnim`, `bDisSelfMAnim`, `bDisAuraAnim`, `bDisDmgStrobe`, `bDisDmgDisplay`, `bDisHealBubble`, `bDisGround`, `bDisSoundFX`, `bCachePlayers`, `bFreezeMons`, `bHideMons`, `bHidePlayers`).
-- Automatically restores full VFX, SFX, and animations on login (and immediately whenever you uncheck **Allow Lag Killer**).
-- Want Lag Killer back on a slower PC? Just check **Allow Lag Killer** in the top engine toolbar (or set `SKUA_ALLOW_LAGKILLER=1`).
+- Automatically restores full VFX, SFX, and animations on login (and immediately whenever you uncheck **Lag Killer**).
+- Want to turn everything off on a slower PC? Just check **Lag Killer** in the top engine toolbar (or set `SKUA_ALLOW_LAGKILLER=1`).
 
 ### Environment Variables (Optional)
 | Variable | Purpose |
