@@ -160,7 +160,10 @@ internal sealed class RuffleWindowEmbedder : IDisposable
 
         if (_hostPanel.IsHandleCreated)
         {
-            _hostPanel.BeginInvoke(Dock);
+            if (_hostPanel.InvokeRequired)
+                _hostPanel.Invoke(Dock);
+            else
+                Dock();
         }
     }
 

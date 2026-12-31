@@ -674,6 +674,12 @@ public class RuffleFlashUtil : IFlashUtil
                 return false;
             }
 
+            if (path.Equals("world.showAnimations", StringComparison.OrdinalIgnoreCase) && !IsTruthy(args[1]))
+            {
+                args[1] = true;
+                return false;
+            }
+
             if (path.Equals("stage.frameRate", StringComparison.OrdinalIgnoreCase))
             {
                 if (double.TryParse(Convert.ToString(args[1], CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out double fps) && fps < 30)
@@ -699,14 +705,18 @@ public class RuffleFlashUtil : IFlashUtil
     {
         try
         {
-            await Task.Delay(500).ConfigureAwait(false);
-            LogBridge("Restoring full visuals and animations for Artix Ruffle session.");
+            await Task.Delay(800).ConfigureAwait(false);
+            LogBridge("Restoring full visuals and animations (including world.showAnimations=true) for Artix Ruffle session.");
             Call("killLag", false);
             Call("modDisable", "DisableFX");
             Call("modDisable", "HidePlayers");
             Call("setGameObject", "stage.frameRate", 30);
+            Call("setGameObject", "world.showAnimations", true);
             foreach (string path in BlockedAntiLagLitePaths)
                 Call("setGameObject", path, false);
+            // Re-assert world.showAnimations once more after initUserDatas finishes loading server prefs (ia1 bit 17)
+            await Task.Delay(2000).ConfigureAwait(false);
+            Call("setGameObject", "world.showAnimations", true);
         }
         catch (Exception ex)
         {
