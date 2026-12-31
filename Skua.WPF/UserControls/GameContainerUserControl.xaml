@@ -1,0 +1,72 @@
+﻿<UserControl
+    x:Class="Skua.WPF.UserControls.GameContainerUserControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Skua.WPF"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d">
+    <Grid Background="#121212">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border
+            x:Name="EngineBar"
+            Grid.Row="0"
+            Padding="8,3"
+            Background="#1B1B1F"
+            BorderBrush="#2C2C34"
+            BorderThickness="0,0,0,1"
+            Visibility="Collapsed">
+            <DockPanel LastChildFill="False">
+                <TextBlock
+                    x:Name="EngineStatusText"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    FontSize="11"
+                    Foreground="#B8C0CC"
+                    Text="Artix BattleOn Engine (Ruffle)" />
+                <StackPanel
+                    DockPanel.Dock="Right"
+                    Orientation="Horizontal">
+                    <Button
+                        x:Name="PopOutButton"
+                        Height="20"
+                        Margin="0,0,6,0"
+                        Padding="8,0"
+                        Click="PopOutButton_Click"
+                        Content="Pop Out Engine"
+                        FontSize="11"
+                        ToolTip="Toggle between embedding Artix BattleOn Engine inside Skua and a standalone window" />
+                    <Button
+                        x:Name="ReloadEngineButton"
+                        Height="20"
+                        Padding="8,0"
+                        Click="ReloadEngineButton_Click"
+                        Content="Reload Engine"
+                        FontSize="11"
+                        ToolTip="Restart Artix BattleOn Engine" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <ProgressBar
+                x:Name="LoadingBar"
+                Width="150"
+                Height="150"
+                Panel.ZIndex="2"
+                IsIndeterminate="True"
+                Style="{StaticResource MaterialDesignCircularProgressBar}" />
+            <WindowsFormsHost
+                x:Name="gameContainer"
+                Margin="1,0,1,1"
+                Panel.ZIndex="1"
+                Visibility="Visible" />
+        </Grid>
+    </Grid>
+</UserControl>
