@@ -4,9 +4,10 @@ using CommunityToolkit.Mvvm.Messaging;
 using Skua.Core.Interfaces;
 using Skua.Core.Messaging;
 using Skua.WPF.Flash;
-using System.Drawing;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 
 namespace Skua.WPF.UserControls;
 
@@ -19,6 +20,7 @@ public partial class GameContainerUserControl : UserControl
     private readonly RuffleHostPanel _ruffleHostPanel;
     private readonly RuffleWindowEmbedder _embedder;
     private int _currentEnginePid;
+    private bool _syncingLagKillerUi;
 
     public GameContainerUserControl()
     {
@@ -30,11 +32,16 @@ public partial class GameContainerUserControl : UserControl
         gameContainer.Child = _ruffleHostPanel;
 
         if (_bot.Flash is RuffleFlashUtil ruffleFlash)
+        {
+            _syncingLagKillerUi = true;
             AllowLagKillerCheckBox.IsChecked = ruffleFlash.AllowLagKiller;
+            _syncingLagKillerUi = false;
+        }
 
         WeakReferenceMessenger.Default.Register<GameContainerUserControl, FlashChangedMessage<AxShockwaveFlash>>(this, FlashChanged);
         WeakReferenceMessenger.Default.Register<GameContainerUserControl, RuffleEngineStartedMessage>(this, RuffleStarted);
         WeakReferenceMessenger.Default.Register<GameContainerUserControl, RuffleBridgeReadyMessage>(this, RuffleBridgeReady);
+        WeakReferenceMessenger.Default.Register<GameContainerUserControl, RuffleLagKillerChangedMessage>(this, RuffleLagKillerChanged);
         Loaded += GameContainer_Loaded;
         Unloaded += GameContainer_Unloaded;
     }
@@ -66,6 +73,24 @@ public partial class GameContainerUserControl : UserControl
         });
     }
 
+    private void RuffleLagKillerChanged(GameContainerUserControl recipient, RuffleLagKillerChangedMessage message)
+    {
+        recipient.Dispatcher.BeginInvoke(() =>
+        {
+            recipient._syncingLagKillerUi = true;
+            try
+            {
+                recipient.AllowLagKillerCheckBox.IsChecked = message.Enabled;
+                if (recipient._bot.Options.LagKiller != message.Enabled)
+                    recipient._bot.Options.LagKiller = message.Enabled;
+            }
+            finally
+            {
+                recipient._syncingLagKillerUi = false;
+            }
+        });
+    }
+
     private void GameContainer_Loaded(object sender, RoutedEventArgs e)
     {
         Window? owner = Window.GetWindow(this);
@@ -79,10 +104,18 @@ public partial class GameContainerUserControl : UserControl
 
     private void OwnerWindow_Activated(object? sender, System.EventArgs e)
     {
-        if (_embedder.IsDocked && _embedder.HasWindow)
+        if (!_embedder.IsDocked || !_embedder.HasWindow)
+            return;
+
+        // Avoid stealing focus if the user clicked into a menu, popup (Auto/Jump), or text input.
+        if (Mouse.Captured is not null || Keyboard.FocusedElement is MenuItem or TextBoxBase or ComboBox or ToggleButton)
+            return;
+
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
         {
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, _embedder.FocusChild);
-        }
+            if (Mouse.Captured is null && Keyboard.FocusedElement is not (MenuItem or TextBoxBase or ComboBox or ToggleButton))
+                _embedder.FocusChild();
+        });
     }
 
     private void GameContainer_Unloaded(object sender, RoutedEventArgs e)
@@ -91,6 +124,7 @@ public partial class GameContainerUserControl : UserControl
         if (owner is not null)
             owner.Activated -= OwnerWindow_Activated;
 
+        WeakReferenceMessenger.Default.UnregisterAll(this);
         _embedder.Dispose();
     }
 
@@ -106,10 +140,7 @@ public partial class GameContainerUserControl : UserControl
                 if (pid > 0 && !_embedder.HasWindow)
                 {
                     await _embedder.AttachToProcessAsync(pid);
-                    PopOutButton.Content = _embedder.IsDocked ? "Pop Out Engine" : "Dock Engine";
-                    EngineStatusText.Text = _embedder.IsDocked
-                        ? $"Artix BattleOn Engine (Ruffle) · PID {pid} · AQW Loaded (Docked)"
-                        : $"Artix BattleOn Engine (Ruffle) · PID {pid} · AQW Loaded (Standalone)";
+                    UpdateDockUiState(pid);
                 }
                 else
                 {
@@ -120,31 +151,43 @@ public partial class GameContainerUserControl : UserControl
         }
     }
 
+    private void UpdateDockUiState(int pid)
+    {
+        PopOutButton.Content = _embedder.IsDocked ? "Pop Out Engine" : "Dock Engine";
+        if (pid > 0)
+        {
+            EngineStatusText.Text = _embedder.IsDocked
+                ? $"Artix BattleOn Engine (Ruffle) · PID {pid} · AQW Loaded (Docked)"
+                : $"Artix BattleOn Engine (Ruffle) · PID {pid} · AQW Loaded (Standalone)";
+        }
+    }
+
     private void PopOutButton_Click(object sender, RoutedEventArgs e)
     {
         if (_embedder.IsDocked)
-        {
             _embedder.PopOut();
-            PopOutButton.Content = "Dock Engine";
-        }
         else
-        {
             _embedder.Dock();
-            PopOutButton.Content = "Pop Out Engine";
-        }
+
+        UpdateDockUiState(_currentEnginePid);
     }
 
     private void AllowLagKillerCheckBox_Changed(object sender, RoutedEventArgs e)
     {
+        if (_syncingLagKillerUi)
+            return;
+
         if (_bot.Flash is RuffleFlashUtil ruffleFlash)
         {
-            ruffleFlash.AllowLagKiller = AllowLagKillerCheckBox.IsChecked == true;
+            bool enabled = AllowLagKillerCheckBox.IsChecked == true;
+            ruffleFlash.AllowLagKiller = enabled;
         }
     }
 
     private void ReloadEngineButton_Click(object sender, RoutedEventArgs e)
     {
         LoadingBar.Visibility = Visibility.Visible;
+        _embedder.Reset();
         _bot.Flash.FlashCall -= LoadingFlash;
         _bot.Flash.FlashCall += LoadingFlash;
         _bot.Flash.InitializeFlash();

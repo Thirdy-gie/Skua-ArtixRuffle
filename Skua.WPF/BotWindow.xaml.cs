@@ -33,7 +33,7 @@ public partial class BotWindow : CustomWindow
 
     private bool Search(object obj)
     {
-        return string.IsNullOrEmpty(BotControlsSearchBox.Text) || (obj is BotControlViewModelBase vm && vm.Title.Contains(BotControlsSearchBox.Text));
+        return string.IsNullOrEmpty(BotControlsSearchBox.Text) || (obj is BotControlViewModelBase vm && vm.Title.Contains(BotControlsSearchBox.Text, StringComparison.OrdinalIgnoreCase));
     }
 
     private void BotControlsSearchBox_TextChanged(object sender, TextChangedEventArgs e)

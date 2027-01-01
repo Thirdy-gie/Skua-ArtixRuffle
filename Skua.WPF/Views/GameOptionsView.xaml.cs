@@ -25,7 +25,7 @@ public partial class GameOptionsView : UserControl
 
     private bool Search(object obj)
     {
-        return string.IsNullOrEmpty(SearchBox.Text) || (obj is DisplayOptionItemViewModelBase optionItem && optionItem.Content.Contains(SearchBox.Text));
+        return string.IsNullOrEmpty(SearchBox.Text) || (obj is DisplayOptionItemViewModelBase optionItem && optionItem.Content.Contains(SearchBox.Text, System.StringComparison.OrdinalIgnoreCase));
     }
 
     private void TextBox_TextChanged(object sender, TextChangedEventArgs e)

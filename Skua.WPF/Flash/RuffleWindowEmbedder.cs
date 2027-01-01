@@ -22,7 +22,7 @@ internal sealed class RuffleHostPanel : Panel
     private const int WM_MBUTTONDOWN = 0x0207;
     private const int WM_XBUTTONDOWN = 0x020B;
 
-    internal Action? FocusChildRequested;
+    internal Action<bool>? FocusChildRequested;
 
     public RuffleHostPanel()
     {
@@ -38,16 +38,16 @@ internal sealed class RuffleHostPanel : Panel
         {
             case WM_SETFOCUS:
                 base.WndProc(ref m);
-                FocusChildRequested?.Invoke();
+                FocusChildRequested?.Invoke(false);
                 if (IsHandleCreated)
-                    BeginInvoke((Action)(() => FocusChildRequested?.Invoke()));
+                    BeginInvoke((Action)(() => FocusChildRequested?.Invoke(false)));
                 return;
 
             case WM_MOUSEACTIVATE:
                 base.WndProc(ref m);
-                FocusChildRequested?.Invoke();
+                FocusChildRequested?.Invoke(true);
                 if (IsHandleCreated)
-                    BeginInvoke((Action)(() => FocusChildRequested?.Invoke()));
+                    BeginInvoke((Action)(() => FocusChildRequested?.Invoke(false)));
                 return;
 
             case WM_PARENTNOTIFY:
@@ -55,10 +55,10 @@ internal sealed class RuffleHostPanel : Panel
                 if (lowWord is WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN or WM_XBUTTONDOWN)
                 {
                     base.WndProc(ref m);
-                    FocusChildRequested?.Invoke();
+                    FocusChildRequested?.Invoke(true);
                     // Also re-assert focus after WPF/WinForms finishes processing the click activation.
                     if (IsHandleCreated)
-                        BeginInvoke((Action)(() => FocusChildRequested?.Invoke()));
+                        BeginInvoke((Action)(() => FocusChildRequested?.Invoke(false)));
                     return;
                 }
                 break;
@@ -101,7 +101,9 @@ internal sealed class RuffleWindowEmbedder : IDisposable
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint SWP_FRAMECHANGED = 0x0020;
     private const uint SWP_SHOWWINDOW = 0x0040;
+    private const int SW_RESTORE = 9;
     private const uint GW_OWNER = 4;
+    private const uint GA_ROOT = 2;
 
     private readonly RuffleHostPanel _hostPanel;
     private CancellationTokenSource? _findCts;
@@ -121,6 +123,16 @@ internal sealed class RuffleWindowEmbedder : IDisposable
     public bool IsDocked => _isDocked;
     public bool HasWindow => _childHwnd != IntPtr.Zero && IsWindow(_childHwnd);
     public nint ChildHwnd => _childHwnd;
+
+    public void Reset()
+    {
+        CancelFind();
+        _childHwnd = IntPtr.Zero;
+        _childThreadId = 0;
+        _originalStyle = IntPtr.Zero;
+        _originalExStyle = IntPtr.Zero;
+        _isDocked = false;
+    }
 
     public async Task AttachToProcessAsync(int pid)
     {
@@ -172,6 +184,9 @@ internal sealed class RuffleWindowEmbedder : IDisposable
         if (!HasWindow || !_hostPanel.IsHandleCreated)
             return;
 
+        if (IsIconic(_childHwnd))
+            ShowWindow(_childHwnd, SW_RESTORE);
+
         // Allow host panel to delegate focus cleanly into child windows
         nint hostEx = GetWindowLongPtr(_hostPanel.Handle, GWL_EXSTYLE);
         SetWindowLongPtr(_hostPanel.Handle, GWL_EXSTYLE, new nint(hostEx.ToInt64() | WS_EX_CONTROLPARENT));
@@ -192,12 +207,21 @@ internal sealed class RuffleWindowEmbedder : IDisposable
         Trace.WriteLine($"[RuffleWindowEmbedder] Docked engine HWND=0x{_childHwnd:X} into host HWND=0x{_hostPanel.Handle:X}");
     }
 
-    public void FocusChild()
+    public void FocusChild() => FocusChild(ensureForeground: false);
+
+    public void FocusChild(bool ensureForeground)
     {
         if (!_isDocked || !HasWindow || !_hostPanel.IsHandleCreated)
             return;
 
-        if (GetFocus() == _childHwnd)
+        if (ensureForeground)
+        {
+            nint rootHwnd = GetAncestor(_hostPanel.Handle, GA_ROOT);
+            if (rootHwnd != IntPtr.Zero && GetForegroundWindow() != rootHwnd)
+                SetForegroundWindow(rootHwnd);
+        }
+
+        if (!ensureForeground && GetFocus() == _childHwnd)
             return;
 
         // SetParent across processes already attaches the parent/child Win32 input queues.
@@ -276,10 +300,13 @@ internal sealed class RuffleWindowEmbedder : IDisposable
                 return true;
             if (GetWindowTextLengthW(hwnd) <= 0)
                 return true;
-            if (!GetWindowRect(hwnd, out RECT rect))
-                return true;
-            if ((rect.Right - rect.Left) < 200 || (rect.Bottom - rect.Top) < 150)
-                return true;
+            if (!IsIconic(hwnd))
+            {
+                if (!GetWindowRect(hwnd, out RECT rect))
+                    return true;
+                if ((rect.Right - rect.Left) < 200 || (rect.Bottom - rect.Top) < 150)
+                    return true;
+            }
 
             result = hwnd;
             return false;
@@ -321,6 +348,14 @@ internal sealed class RuffleWindowEmbedder : IDisposable
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(nint hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(nint hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsWindow(nint hWnd);
 
     [DllImport("user32.dll")]
@@ -345,6 +380,12 @@ internal sealed class RuffleWindowEmbedder : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(nint hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern nint GetAncestor(nint hwnd, uint gaFlags);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

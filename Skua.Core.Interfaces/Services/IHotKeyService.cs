@@ -4,6 +4,8 @@ namespace Skua.Core.Interfaces;
 
 public interface IHotKeyService
 {
+    bool IsSuspended { get; set; }
+
     void Reload();
 
     List<T> GetHotKeys<T>()

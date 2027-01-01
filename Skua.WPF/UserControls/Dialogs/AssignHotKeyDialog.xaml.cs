@@ -1,4 +1,6 @@
-﻿using Skua.Core.ViewModels;
+﻿using CommunityToolkit.Mvvm.DependencyInjection;
+using Skua.Core.Interfaces;
+using Skua.Core.ViewModels;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,18 +19,29 @@ public partial class AssignHotKeyDialog : UserControl
     private const string SaveWithoutKeyHintText = "Press a non-modifier key before saving.";
     private Window? _window;
     private AssignHotKeyDialogViewModel? _vm;
+    private IHotKeyService? _hotKeyService;
 
     public AssignHotKeyDialog()
     {
         InitializeComponent();
         Loaded += AssignHotKeyDialog_Loaded;
+        Unloaded += AssignHotKeyDialog_Unloaded;
     }
 
     private void AssignHotKeyDialog_Loaded(object sender, RoutedEventArgs e)
     {
         _window = Window.GetWindow(this);
         _vm = DataContext as AssignHotKeyDialogViewModel;
+        _hotKeyService = Ioc.Default.GetService<IHotKeyService>();
         Loaded -= AssignHotKeyDialog_Loaded;
+    }
+
+    private void AssignHotKeyDialog_Unloaded(object sender, RoutedEventArgs e)
+    {
+        if (_window is not null)
+            _window.KeyDown -= _window_KeyDown;
+        if (_hotKeyService is not null)
+            _hotKeyService.IsSuspended = false;
     }
 
     private void Button_Click(object sender, RoutedEventArgs e)
@@ -41,6 +54,8 @@ public partial class AssignHotKeyDialog : UserControl
             _vm.KeyInput = backupKey;
             _vm.InputHint = SaveWithoutKeyHintText;
             _window.KeyDown -= _window_KeyDown;
+            if (_hotKeyService is not null)
+                _hotKeyService.IsSuspended = false;
             return;
         }
 
@@ -52,6 +67,8 @@ public partial class AssignHotKeyDialog : UserControl
 
         _vm.InputHint = string.Empty;
         _window.KeyDown -= _window_KeyDown;
+        if (_hotKeyService is not null)
+            _hotKeyService.IsSuspended = false;
         _window.DialogResult = true;
     }
 
@@ -61,6 +78,8 @@ public partial class AssignHotKeyDialog : UserControl
     {
         if (_window is null || _vm is null)
             return;
+        if (_hotKeyService is not null)
+            _hotKeyService.IsSuspended = true;
         _window.KeyDown -= _window_KeyDown;
         _window.KeyDown += _window_KeyDown;
         backupKey = _vm.KeyInput;
@@ -77,6 +96,8 @@ public partial class AssignHotKeyDialog : UserControl
             _vm!.KeyInput = backupKey;
             _vm.InputHint = string.Empty;
             _window!.KeyDown -= _window_KeyDown;
+            if (_hotKeyService is not null)
+                _hotKeyService.IsSuspended = false;
             e.Handled = true;
             return;
         }
@@ -92,6 +113,8 @@ public partial class AssignHotKeyDialog : UserControl
         _vm.InputHint = string.Empty;
 
         _window!.KeyDown -= _window_KeyDown;
+        if (_hotKeyService is not null)
+            _hotKeyService.IsSuspended = false;
         e.Handled = true;
     }
 

@@ -30,7 +30,11 @@ public partial class PacketInterceptorViewModel : BotControlViewModelBase
     protected override void OnActivated()
     {
         Messenger.Register<PacketInterceptorViewModel, PropertyChangedMessage<bool>>(this, RunningChanged);
+        Messenger.Register<PacketInterceptorViewModel, PropertyChangedMessage<List<Server>>>(this, ServersChanged);
+        if (_server.CachedServers.Count == 0)
+            _ = _server.GetServers();
         OnPropertyChanged(nameof(Running));
+        OnPropertyChanged(nameof(ServerList));
     }
 
     private readonly ICaptureProxy _gameProxy;
@@ -109,6 +113,12 @@ public partial class PacketInterceptorViewModel : BotControlViewModelBase
     {
         if (message.PropertyName == nameof(ICaptureProxy.Running))
             recipient.OnPropertyChanged(nameof(recipient.Running));
+    }
+
+    private void ServersChanged(PacketInterceptorViewModel recipient, PropertyChangedMessage<List<Server>> message)
+    {
+        if (message.PropertyName == nameof(IScriptServers.CachedServers))
+            recipient.OnPropertyChanged(nameof(recipient.ServerList));
     }
 }
 

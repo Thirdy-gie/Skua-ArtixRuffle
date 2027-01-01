@@ -16,6 +16,7 @@ public class GameOptionsViewModel : BotControlViewModelBase
     {
         _servers = servers;
         _options = options;
+        _selectedServer = _options.ReloginServer;
         GameOptions = gameOptions;
         ResetOptionsCommand = new RelayCommand(_options.Reset);
         ResetDefaultOptionsCommand = new RelayCommand(_options.ResetToDefault);
@@ -26,6 +27,24 @@ public class GameOptionsViewModel : BotControlViewModelBase
     {
         Messenger.Register<GameOptionsViewModel, PropertyChangedMessage<List<Server>>>(this, ServersChanged);
         Messenger.Register<GameOptionsViewModel, PropertyChangedMessage<string>>(this, OptionServerChanged);
+        if (_servers.CachedServers.Count == 0)
+            _ = _servers.GetServers();
+        SyncServerSelection();
+    }
+
+    private void SyncServerSelection()
+    {
+        List<string> servers = ServersList;
+        OnPropertyChanged(nameof(ServersList));
+        string? saved = _options.ReloginServer;
+        string? matched = null;
+        if (!string.IsNullOrWhiteSpace(saved) && servers.Count > 0)
+        {
+            matched = servers.FirstOrDefault(s => string.Equals(s, saved, StringComparison.OrdinalIgnoreCase))
+                   ?? servers.FirstOrDefault(s => s.StartsWith(saved, StringComparison.OrdinalIgnoreCase));
+        }
+        _selectedServer = matched ?? saved;
+        OnPropertyChanged(nameof(SelectedServer));
     }
 
     public List<DisplayOptionItemViewModelBase> GameOptions { get; }
@@ -65,7 +84,7 @@ public class GameOptionsViewModel : BotControlViewModelBase
     private void ServersChanged(GameOptionsViewModel recipient, PropertyChangedMessage<List<Server>> message)
     {
         if (message.PropertyName == nameof(IScriptServers.CachedServers))
-            recipient.OnPropertyChanged(nameof(recipient.ServersList));
+            recipient.SyncServerSelection();
     }
 
     private void OptionServerChanged(GameOptionsViewModel recipient, PropertyChangedMessage<string> message)

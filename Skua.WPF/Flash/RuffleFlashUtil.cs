@@ -26,6 +26,7 @@ namespace Skua.WPF.Flash;
 
 public sealed record RuffleEngineStartedMessage(int ProcessId);
 public sealed record RuffleBridgeReadyMessage(int ProcessId);
+public sealed record RuffleLagKillerChangedMessage(bool Enabled);
 
 /// <summary>
 /// Runs skua.swf inside Artix Entertainment's unmodified BattleOn Engine (Ruffle desktop binary)
@@ -68,7 +69,6 @@ public class RuffleFlashUtil : IFlashUtil
 
     private static void LogBridge(string message)
     {
-        Trace.WriteLine($"[RuffleFlashUtil] {message}");
         try
         {
             lock (LogLock)
@@ -122,8 +122,12 @@ public class RuffleFlashUtil : IFlashUtil
             if (_allowLagKiller == value)
                 return;
             _allowLagKiller = value;
-            try { _settingsService.Set(AllowLagKillerSettingKey, value); } catch { }
             LogBridge($"LagKiller mode set to {value}");
+            _messenger.Send(new RuffleLagKillerChangedMessage(value));
+            _ = Task.Run(() =>
+            {
+                try { _settingsService.Set(AllowLagKillerSettingKey, value); } catch { }
+            });
             if (_writer is not null)
             {
                 _ = value
@@ -136,6 +140,13 @@ public class RuffleFlashUtil : IFlashUtil
     public event FlashCallHandler? FlashCall;
 
     public int EngineProcessId => _engineProcess is { HasExited: false } p ? p.Id : 0;
+    public int ActiveProcessId => EngineProcessId;
+    public bool IsRuffleEngine => true;
+    public bool LagKillerActive
+    {
+        get => AllowLagKiller;
+        set => AllowLagKiller = value;
+    }
 
     public static string? ResolveEnginePath()
     {
@@ -581,7 +592,21 @@ public class RuffleFlashUtil : IFlashUtil
         if (_lazyManager.Value.ShouldExit && isScriptThread)
             _lazyManager.Value.ScriptCts?.Token.ThrowIfCancellationRequested();
 
-        if (!_allowLagKiller && ShouldBlockAntiLagCall(function, args, out object? rewrittenResult))
+        bool isUiThread = Application.Current?.Dispatcher?.CheckAccess() == true;
+
+        // When the user toggles Lag Killer from Game Options or F6 (UI thread), synchronize it with
+        // Ruffle's full Lag Killer mode asynchronously so we never block the WPF UI thread on TCP/disk I/O.
+        if (isUiThread && function.Equals("killLag", StringComparison.OrdinalIgnoreCase) && args is { Length: > 0 })
+        {
+            bool enable = IsTruthy(args[0]);
+            if (_allowLagKiller != enable)
+                AllowLagKiller = enable;
+            return default;
+        }
+
+        // Only intercept automatic script/timer anti-lag calls when Lag Killer is off;
+        // manual toggles clicked by the user on the UI thread (Options -> Game) are always respected.
+        if (!isUiThread && !_allowLagKiller && ShouldBlockAntiLagCall(function, args, out object? rewrittenResult))
             return rewrittenResult;
 
         int id = Interlocked.Increment(ref _nextCallId);

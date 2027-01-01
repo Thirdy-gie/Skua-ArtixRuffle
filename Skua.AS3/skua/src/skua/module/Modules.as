@@ -19,8 +19,10 @@ public class Modules {
         if (module != null) {
             var toggle:Boolean = !module.enabled;
             module.enabled = true;
-            if (toggle) {
-                module.onToggle(Main.instance.getGame());
+            if (toggle && Main.instance && Main.instance.getGame()) {
+                try {
+                    module.onToggle(Main.instance.getGame());
+                } catch (ex:Error) {}
             }
         }
     }
@@ -30,8 +32,10 @@ public class Modules {
         if (module != null) {
             var toggle:Boolean = module.enabled;
             module.enabled = false;
-            if (toggle) {
-                module.onToggle(Main.instance.getGame());
+            if (toggle && Main.instance && Main.instance.getGame()) {
+                try {
+                    module.onToggle(Main.instance.getGame());
+                } catch (ex:Error) {}
             }
         }
     }

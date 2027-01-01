@@ -237,6 +237,9 @@ public class ClientSettings
     [JsonPropertyName("HotKeys")]
     public StringCollection HotKeys { get; set; } = new();
 
+    [JsonPropertyName("RuffleAllowLagKiller")]
+    public bool RuffleAllowLagKiller { get; set; } = false;
+
     [JsonPropertyName("UpgradeRequired")]
     public bool UpgradeRequired { get; set; } = true;
 

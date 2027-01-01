@@ -29,6 +29,25 @@ public interface IFlashUtil : IDisposable
     /// <remarks>This can be used as an additional way of checking if the player is logged in and ready to perform actions.</remarks>
     bool IsWorldLoaded => !IsNull("world");
 
+    /// <summary>
+    /// Process ID of an external embedded/standalone Flash/Ruffle engine process if applicable, or 0 for in-process ActiveX.
+    /// </summary>
+    int ActiveProcessId => 0;
+
+    /// <summary>
+    /// Whether this flash backend is running Artix BattleOn Engine (Ruffle).
+    /// </summary>
+    bool IsRuffleEngine => false;
+
+    /// <summary>
+    /// Whether full Lag Killer mode is currently active on the Ruffle backend.
+    /// </summary>
+    bool LagKillerActive
+    {
+        get => false;
+        set { }
+    }
+
     void InitializeFlash();
 
     /// <summary>

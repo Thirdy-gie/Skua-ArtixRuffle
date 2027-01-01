@@ -21,7 +21,7 @@ internal class HotKeys
         {
             { "ToggleScript", new RelayCommand(ToggleScript, CanExecuteHotKey) },
             { "LoadScript", new RelayCommand(LoadScript, CanExecuteHotKey) },
-            { "OpenBank", new RelayCommand(Ioc.Default.GetRequiredService<IScriptBank>().Open, CanExecuteHotKey) },
+            { "OpenBank", new RelayCommand(OpenBank, CanExecuteHotKey) },
             { "OpenConsole", new RelayCommand(OpenConsole, CanExecuteHotKey) },
             { "ToggleAutoAttack", new RelayCommand(ToggleAutoAttack, CanExecuteHotKey) },
             { "ToggleAutoHunt", new RelayCommand(ToggleAutoHunt, CanExecuteHotKey) },
@@ -29,6 +29,12 @@ internal class HotKeys
         };
 
         return hotKeys;
+    }
+
+    private static void OpenBank()
+    {
+        IScriptBank bank = Ioc.Default.GetRequiredService<IScriptBank>();
+        _ = Task.Run(bank.Open);
     }
 
     private static bool CanExecuteHotKey()
@@ -40,7 +46,12 @@ internal class HotKeys
                 return false;
 
             GetWindowThreadProcessId(foregroundWindow, out uint foregroundProcessId);
-            return foregroundProcessId == (uint)Environment.ProcessId;
+            if (foregroundProcessId == (uint)Environment.ProcessId)
+                return true;
+
+            IFlashUtil? flash = Ioc.Default.GetService<IFlashUtil>();
+            int enginePid = flash?.ActiveProcessId ?? 0;
+            return enginePid > 0 && foregroundProcessId == (uint)enginePid;
         }
         catch
         {
@@ -88,6 +99,15 @@ internal class HotKeys
     private static void ToggleLagKiller()
     {
         IScriptOption options = Ioc.Default.GetRequiredService<IScriptOption>();
+        IFlashUtil? flash = Ioc.Default.GetService<IFlashUtil>();
+        if (flash is { IsRuffleEngine: true })
+        {
+            bool next = !flash.LagKillerActive;
+            flash.LagKillerActive = next;
+            options.LagKiller = next;
+            return;
+        }
+
         options.LagKiller = !options.LagKiller;
     }
 }

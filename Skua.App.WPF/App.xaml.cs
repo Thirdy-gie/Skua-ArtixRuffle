@@ -74,6 +74,7 @@ public sealed partial class App : Application
         await Ioc.Default.GetRequiredService<IScriptManager>().StopScript();
         await ((IScriptInterfaceManager)_bot).StopTimerAsync();
 
+        (Services.GetService<IHotKeyService>() as IDisposable)?.Dispose();
         Services.GetRequiredService<IFlashUtil>().Dispose();
 
         WeakReferenceMessenger.Default.Cleanup();

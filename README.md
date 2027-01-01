@@ -61,9 +61,11 @@ If you edited files in `Skua.AS3` and want to recompile `skua.swf` too (requires
 
 ### Engine Toolbar (Top of Game Window)
 - **Lag Killer (checkbox, unchecked by default):**
-  - **Unchecked (default):** Full visuals, VFX, SFX, and all animations stay active across every script (blocking script anti-lag overrides).
-  - **Checked:** Immediately turns **Lag Killer ON** and turns off all animations, VFX, SFX, players, and monsters (and lets scripts control anti-lag options normally). Unchecking it immediately restores everything back on. Your choice is saved automatically.
-- **Pop Out Engine / Dock Engine:** Detach Artix BattleOn Engine into its own standalone window or re-dock it inside Skua at any time. Scripts continue running seamlessly in both modes.
+  - **Unchecked (default):** Full visuals, VFX, SFX, and all animations stay active across every script (blocking script anti-lag overrides, while manual toggles you click in **Options → Game** still work).
+  - **Checked:** Immediately turns **Lag Killer ON** and turns off all animations, VFX, SFX, players, and monsters (and lets scripts control anti-lag options normally). Unchecking it immediately restores everything back on.
+  - Synchronized across the toolbar checkbox, **`F6`** (`Toggle Lag Killer`), and **Options → Game → Lag Killer**, and persisted in `Skua.settings.json`.
+- **Global Skua Hotkeys (`F2`–`F10` & custom bindings):** Powered by a dedicated Win32 keyboard hook so hotkeys (`Open Bank`, `Open Console`, `Auto Attack`, `Auto Hunt`, `Toggle Lag Killer`, `Load Script`, `Toggle Script`, and custom bindings) work reliably even while keyboard focus is inside the docked or popped-out Artix BattleOn Engine window.
+- **Pop Out Engine / Dock Engine:** Detach Artix BattleOn Engine into its own standalone window or re-dock it inside Skua at any time. Scripts and hotkeys continue working seamlessly in both modes.
 - **Reload Engine:** Cleanly restarts Artix BattleOn Engine and reconnects the Skua bridge.
 
 ### Full Visuals, VFX & SFX Always Active by Default

@@ -5,13 +5,16 @@ public class HidePlayers extends Module {
     }
 
     override public function onToggle(game:*):void {
+        if (!game || !game.world || !game.world.avatars) {
+            return;
+        }
         var avatars:* = game.world.avatars;
         for (var id:* in avatars) {
             var avatar:* = avatars[id];
-            if (!avatar.isMyAvatar && avatar.pMC) {
-                avatar.pMC.mcChar.visible = !enabled;
-                avatar.pMC.pname.visible = !enabled;
-                avatar.pMC.shadow.visible = !enabled;
+            if (avatar && !avatar.isMyAvatar && avatar.pMC) {
+                if (avatar.pMC.mcChar) avatar.pMC.mcChar.visible = !enabled;
+                if (avatar.pMC.pname) avatar.pMC.pname.visible = !enabled;
+                if (avatar.pMC.shadow) avatar.pMC.shadow.visible = !enabled;
                 if (avatar.petMC) {
                     avatar.petMC.visible = !enabled;
                 }

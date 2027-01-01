@@ -93,13 +93,23 @@ internal class Options
             }), s.GetRequiredService<ISettingsService>().Get<int>("AnimationFrameRate")),
             new CommandOptionItemViewModel<IRelayCommand>("Clear Flash Cache", new RelayCommand(() =>
             {
-                string flash = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Adobe", "Flash Player");
-                string macromedia = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Macromedia", "Flash Player");
+                string[] cacheDirs =
+                {
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Adobe", "Flash Player"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Macromedia", "Flash Player"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ruffle", "cache"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ruffle", "cache")
+                };
 
-                if (Directory.Exists(flash))
-                    Directory.Delete(flash, true);
-                if (Directory.Exists(macromedia))
-                    Directory.Delete(macromedia, true);
+                foreach (string dir in cacheDirs)
+                {
+                    try
+                    {
+                        if (Directory.Exists(dir))
+                            Directory.Delete(dir, true);
+                    }
+                    catch { }
+                }
             }))
         };
 

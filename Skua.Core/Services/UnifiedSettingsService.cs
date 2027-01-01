@@ -522,11 +522,6 @@ public class UnifiedSettingsService
             string json = JsonSerializer.Serialize(_root, options);
             File.WriteAllText(tempFile, json);
 
-            if (File.Exists(ClientFileSources.SkuaSettingsDIR))
-            {
-                File.Delete(ClientFileSources.SkuaSettingsDIR);
-            }
-
             File.Move(tempFile, ClientFileSources.SkuaSettingsDIR, overwrite: true);
         }
         catch (Exception ex)
