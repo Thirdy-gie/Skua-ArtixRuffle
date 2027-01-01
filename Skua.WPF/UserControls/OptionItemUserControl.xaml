@@ -7,90 +7,164 @@
     xmlns:local="clr-namespace:Skua.WPF.UserControls"
     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     xmlns:wpf="clr-namespace:Skua.WPF"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="60"
+    d:DesignWidth="320"
     mc:Ignorable="d">
     <ContentControl Content="{Binding}">
         <ContentControl.Resources>
             <DataTemplate x:Key="BoolTemplate">
-                <Grid>
-                    <CheckBox
-                        x:Name="OptionCheckBox"
-                        HorizontalAlignment="Stretch"
-                        Command="{Binding Command}"
-                        CommandParameter="{Binding ElementName=OptionCheckBox, Path=IsChecked}"
-                        Content="{Binding Content}"
-                        IsChecked="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                        IsThreeState="False"
-                        ToolTip="{Binding Content}" />
-                </Grid>
+                <CheckBox
+                    x:Name="OptionCheckBox"
+                    Margin="4,3"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding Command}"
+                    CommandParameter="{Binding ElementName=OptionCheckBox, Path=IsChecked}"
+                    Content="{Binding Content}"
+                    IsChecked="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                    IsThreeState="False"
+                    Style="{StaticResource ArtixOptionSwitchCheckBox}"
+                    ToolTip="{Binding Description}" />
             </DataTemplate>
 
             <DataTemplate x:Key="IntTemplate">
-                <DockPanel Height="32" Margin="6,3">
-                    <TextBox
-                        x:Name="NumberTextBox"
-                        Width="70"
-                        materialDesign:TextFieldAssist.CharacterCounterVisibility="Collapsed"
-                        materialDesign:TextFieldAssist.DecorationVisibility="Collapsed"
-                        materialDesign:TextFieldAssist.HasFilledTextField="True"
-                        materialDesign:TextFieldAssist.SuffixText="{Binding SuffixText}"
-                        materialDesign:TextFieldAssist.TextBoxViewMargin="10 0 0 0"
-                        materialDesign:TextFieldAssist.TextFieldCornerRadius="16 0 0 16"
-                        DockPanel.Dock="Left"
-                        Style="{StaticResource MaterialDesignTextBox}"
-                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
-                        <b:Interaction.Behaviors>
-                            <wpf:TextBoxOnlyNumbersBehavior />
-                            <wpf:TextBoxSelectAllBehavior />
-                        </b:Interaction.Behaviors>
-                    </TextBox>
-                    <Button
-                        materialDesign:ButtonAssist.CornerRadius="0 16 16 0"
-                        Command="{Binding Command}"
-                        CommandParameter="{Binding ElementName=NumberTextBox, Path=Text}"
-                        Content="{Binding Content}"
-                        Style="{StaticResource MaterialDesignOutlinedButton}"
-                        ToolTip="{Binding Content}" />
-                </DockPanel>
+                <Border
+                    MinHeight="38"
+                    Margin="4,3"
+                    Padding="12,5,6,5"
+                    Background="#FF161A24"
+                    BorderBrush="#FF252A38"
+                    BorderThickness="1"
+                    CornerRadius="7"
+                    ToolTip="{Binding Description}">
+                    <DockPanel LastChildFill="True">
+                        <Button
+                            Height="26"
+                            Margin="6,0,0,0"
+                            Padding="10,0"
+                            Command="{Binding Command}"
+                            CommandParameter="{Binding ElementName=NumberTextBox, Path=Text}"
+                            Content="Set"
+                            DockPanel.Dock="Right"
+                            FontSize="11.5"
+                            Style="{StaticResource ArtixSecondaryButton}" />
+                        <Border
+                            Height="26"
+                            Margin="8,0,0,0"
+                            Padding="6,0"
+                            Background="#FF10131B"
+                            BorderBrush="#FF2C3346"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            DockPanel.Dock="Right">
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                <TextBox
+                                    x:Name="NumberTextBox"
+                                    MinWidth="46"
+                                    MaxWidth="64"
+                                    Padding="0"
+                                    HorizontalContentAlignment="Right"
+                                    VerticalContentAlignment="Center"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    CaretBrush="{StaticResource ArtixGoldHoverBrush}"
+                                    FontFamily="{StaticResource ArtixMonoFont}"
+                                    FontSize="12"
+                                    Foreground="{StaticResource ArtixGoldTextBrush}"
+                                    SelectionBrush="#55D9A74A"
+                                    Style="{x:Null}"
+                                    Text="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
+                                    <b:Interaction.Behaviors>
+                                        <wpf:TextBoxOnlyNumbersBehavior />
+                                        <wpf:TextBoxSelectAllBehavior />
+                                    </b:Interaction.Behaviors>
+                                </TextBox>
+                                <TextBlock
+                                    Margin="4,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontFamily="{StaticResource ArtixMonoFont}"
+                                    FontSize="10.5"
+                                    Foreground="{StaticResource ArtixTextMutedBrush}"
+                                    Text="{Binding SuffixText}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <Trigger Property="Text" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </Trigger>
+                                                <Trigger Property="Text" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontFamily="{StaticResource ArtixUiFont}"
+                            FontSize="12.5"
+                            Foreground="{StaticResource ArtixTextPrimaryBrush}"
+                            Text="{Binding Content}"
+                            TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </Border>
             </DataTemplate>
 
             <DataTemplate x:Key="StringTemplate">
-                <DockPanel Height="32" Margin="6,3">
-                    <Button
-                        materialDesign:ButtonAssist.CornerRadius="0 16 16 0"
-                        Command="{Binding Command}"
-                        CommandParameter="{Binding ElementName=TextBox, Path=Text}"
-                        Content="Set"
-                        DockPanel.Dock="Right"
-                        Style="{StaticResource MaterialDesignOutlinedButton}"
-                        ToolTip="{Binding Content}" />
-                    <TextBox
-                        x:Name="TextBox"
-                        materialDesign:HintAssist.Hint="{Binding Content}"
-                        materialDesign:TextFieldAssist.DecorationVisibility="Collapsed"
-                        materialDesign:TextFieldAssist.HasFilledTextField="True"
-                        materialDesign:TextFieldAssist.TextFieldCornerRadius="16 0 0 16"
-                        Style="{StaticResource MaterialDesignTextBox}"
-                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
-                        <b:Interaction.Behaviors>
-                            <wpf:TextBoxSelectAllBehavior />
-                        </b:Interaction.Behaviors>
-                    </TextBox>
-                </DockPanel>
+                <Border
+                    MinHeight="38"
+                    Margin="4,3"
+                    Padding="10,5,6,5"
+                    Background="#FF161A24"
+                    BorderBrush="#FF252A38"
+                    BorderThickness="1"
+                    CornerRadius="7"
+                    ToolTip="{Binding Description}">
+                    <DockPanel LastChildFill="True">
+                        <Button
+                            Height="26"
+                            Margin="6,0,0,0"
+                            Padding="10,0"
+                            Command="{Binding Command}"
+                            CommandParameter="{Binding ElementName=TextBox, Path=Text}"
+                            Content="Set"
+                            DockPanel.Dock="Right"
+                            FontSize="11.5"
+                            Style="{StaticResource ArtixSecondaryButton}" />
+                        <TextBox
+                            x:Name="TextBox"
+                            VerticalContentAlignment="Center"
+                            materialDesign:HintAssist.Hint="{Binding Content}"
+                            Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+                            <b:Interaction.Behaviors>
+                                <wpf:TextBoxSelectAllBehavior />
+                            </b:Interaction.Behaviors>
+                        </TextBox>
+                    </DockPanel>
+                </Border>
             </DataTemplate>
+
             <DataTemplate x:Key="ActionTemplate">
                 <Button
-                    Height="32"
-                    Margin="6,3"
-                    materialDesign:ButtonAssist.CornerRadius="16"
+                    Height="36"
+                    Margin="4,3"
                     Command="{Binding Command}"
-                    Content="{Binding Content}"
-                    Style="{StaticResource MaterialDesignOutlinedButton}"
-                    ToolTip="{Binding Content}" />
+                    Style="{StaticResource ArtixSecondaryButton}"
+                    ToolTip="{Binding Description}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon
+                            Width="15"
+                            Height="15"
+                            Margin="0,0,7,0"
+                            VerticalAlignment="Center"
+                            Foreground="{StaticResource ArtixGoldBrush}"
+                            Kind="Refresh" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding Content}" />
+                    </StackPanel>
+                </Button>
             </DataTemplate>
         </ContentControl.Resources>
         <ContentControl.ContentTemplateSelector>
@@ -101,76 +175,4 @@
                 StringTemplate="{StaticResource StringTemplate}" />
         </ContentControl.ContentTemplateSelector>
     </ContentControl>
-    <!--<ContentPresenter Content="{Binding}">
-        <ContentPresenter.Resources>
-            <DataTemplate x:Key="BoolTemplate" DataType="{x:Type vms:BoolBindingOptionItemViewModel}">
-                <CheckBox
-                    x:Name="OptionCheckBox"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding Command}"
-                    CommandParameter="{Binding ElementName=OptionCheckBox, Path=IsChecked}"
-                    Content="{Binding Content}"
-                    IsChecked="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                    ToolTip="{Binding Content}" />
-            </DataTemplate>
-
-            <DataTemplate DataType="{x:Type vms:IntBindingOptionItemViewModel}">
-                <DockPanel Margin="6">
-                    <TextBox
-                        x:Name="NumberTextBox"
-                        Width="60"
-                        Height="32"
-                        materialDesign:TextFieldAssist.CharacterCounterVisibility="Collapsed"
-                        materialDesign:TextFieldAssist.DecorationVisibility="Collapsed"
-                        materialDesign:TextFieldAssist.HasFilledTextField="True"
-                        materialDesign:TextFieldAssist.TextFieldCornerRadius="16 0 0 16"
-                        DockPanel.Dock="Left"
-                        MaxLength="3"
-                        Style="{StaticResource MaterialDesignTextBox}"
-                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
-                        <b:Interaction.Behaviors>
-                            <wpf:TextBoxOnlyNumbersBehavior />
-                            <wpf:TextBoxSelectAllBehavior />
-                        </b:Interaction.Behaviors>
-                    </TextBox>
-                    <Button
-                        materialDesign:ButtonAssist.CornerRadius="0 16 16 0"
-                        Command="{Binding Command}"
-                        CommandParameter="{Binding ElementName=NumberTextBox, Path=Text}"
-                        Content="{Binding Content}"
-                        Style="{StaticResource MaterialDesignOutlinedButton}"
-                        ToolTip="{Binding Content}" />
-                </DockPanel>
-            </DataTemplate>
-
-            <DataTemplate DataType="{x:Type vms:StringBindingOptionItemViewModel}">
-                <DockPanel Margin="6">
-                    <Button
-                        materialDesign:ButtonAssist.CornerRadius="0 16 16 0"
-                        Command="{Binding Command}"
-                        CommandParameter="{Binding ElementName=TextBox, Path=Text}"
-                        Content="Set"
-                        DockPanel.Dock="Right"
-                        Style="{StaticResource MaterialDesignOutlinedButton}"
-                        ToolTip="{Binding Content}" />
-                    <TextBox
-                        x:Name="TextBox"
-                        Height="32"
-                        materialDesign:HintAssist.Hint="{Binding Content}"
-                        materialDesign:TextFieldAssist.DecorationVisibility="Collapsed"
-                        materialDesign:TextFieldAssist.HasFilledTextField="True"
-                        materialDesign:TextFieldAssist.TextFieldCornerRadius="16 0 0 16"
-                        Style="{StaticResource MaterialDesignTextBox}"
-                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
-                        <b:Interaction.Behaviors>
-                            <wpf:TextBoxSelectAllBehavior />
-                        </b:Interaction.Behaviors>
-                    </TextBox>
-                </DockPanel>
-            </DataTemplate>
-        </ContentPresenter.Resources>
-        <ContentPresenter.ContentTemplateSelector>
-            <wpf:OptionDataTemplateSelector BoolTemplate="{StaticResource BoolTemplate}" />
-        </ContentPresenter.ContentTemplateSelector>
-    </ContentPresenter>-->
 </UserControl>

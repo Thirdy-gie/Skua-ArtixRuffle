@@ -7,44 +7,73 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     d:DataContext="{d:DesignInstance vms:JumpViewModel}"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="160"
+    d:DesignWidth="310"
     mc:Ignorable="d">
-    <Grid Margin="6,0,6,6">
+    <Grid Margin="14,12">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.5*" MinWidth="120" />
-            <ColumnDefinition MinWidth="120" />
+            <ColumnDefinition Width="1.35*" MinWidth="120" />
+            <ColumnDefinition Width="*" MinWidth="105" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <DockPanel
-            Grid.Column="0"
-            Margin="3,0,4,3">
-            <ComboBox
-                x:Name="Cells"
-                ItemsSource="{Binding Cells}"
-                SelectedItem="{Binding SelectedCell}" />
-        </DockPanel>
-        <Button
+
+        <StackPanel
+            Grid.Row="0"
+            Grid.ColumnSpan="2"
+            Margin="0,0,0,10"
+            Orientation="Horizontal">
+            <materialDesign:PackIcon
+                Width="16"
+                Height="16"
+                Margin="0,0,7,0"
+                VerticalAlignment="Center"
+                Foreground="{StaticResource ArtixGoldBrush}"
+                Kind="CompassOutline" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontFamily="{StaticResource ArtixDisplayFont}"
+                FontSize="13.5"
+                FontWeight="SemiBold"
+                Foreground="{StaticResource ArtixTextPrimaryBrush}"
+                Text="Cell Jump" />
+        </StackPanel>
+
+        <ComboBox
+            x:Name="Cells"
             Grid.Row="1"
             Grid.Column="0"
-            Margin="0,3,3,0"
-            Command="{Binding GetCurrentCommand}"
-            Content="Current" />
+            Margin="0,0,5,10"
+            materialDesign:HintAssist.Hint="Cell"
+            ItemsSource="{Binding Cells}"
+            SelectedItem="{Binding SelectedCell}" />
+
         <ComboBox
             x:Name="Pads"
-            Grid.Row="0"
-            Grid.Column="1"
-            Margin="3,0,0,3"
-            ItemsSource="{Binding Pads}"
-            SelectedItem="{Binding SelectedPad}" />
-        <Button
             Grid.Row="1"
             Grid.Column="1"
-            Margin="3,3,0,0"
+            Margin="5,0,0,10"
+            materialDesign:HintAssist.Hint="Pad"
+            ItemsSource="{Binding Pads}"
+            SelectedItem="{Binding SelectedPad}" />
+
+        <Button
+            Grid.Row="2"
+            Grid.Column="0"
+            Margin="0,0,5,0"
+            Command="{Binding GetCurrentCommand}"
+            Content="Current Cell"
+            Style="{StaticResource ArtixSecondaryButton}" />
+
+        <Button
+            Grid.Row="2"
+            Grid.Column="1"
+            Margin="5,0,0,0"
             Command="{Binding JumpToCommand}"
-            Content="Jump" />
+            Content="Jump"
+            Style="{StaticResource ArtixPrimaryButton}" />
     </Grid>
 </UserControl>

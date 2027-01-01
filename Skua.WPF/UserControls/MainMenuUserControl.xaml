@@ -8,104 +8,153 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     d:DataContext="{d:DesignInstance vms:MainMenuViewModel}"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="34"
+    d:DesignWidth="940"
     mc:Ignorable="d">
-    <DockPanel Height="25" Background="{DynamicResource MaterialDesignPaper}">
-        <Button
-            Height="25"
-            Command="{Binding ShowBotWindowCommand}"
-            Content="{materialDesign:PackIcon Kind=Plus}"
-            DockPanel.Dock="Right"
-            Style="{StaticResource MaterialDesignFlatButton}" />
+    <Border
+        Height="32"
+        Padding="6,0"
+        Background="{StaticResource ArtixChromeBrush}"
+        BorderBrush="{StaticResource ArtixBorderSubtleBrush}"
+        BorderThickness="0,0,0,1">
+        <DockPanel VerticalAlignment="Center">
+            <!--  Right Action Cluster: Auto · Jump · Hub  -->
+            <Button
+                Margin="4,0,0,0"
+                Command="{Binding ShowBotWindowCommand}"
+                DockPanel.Dock="Right"
+                Style="{StaticResource ArtixMenuActionButton}"
+                ToolTip="Open LoreForge Hub (all tools in one window)">
+                <materialDesign:PackIcon Width="16" Height="16" Kind="ViewDashboardOutline" />
+            </Button>
 
-        <ToggleButton
-            x:Name="JumpToggle"
-            Height="25"
-            Content="Jump"
-            DockPanel.Dock="Right"
-            Style="{StaticResource MaterialDesignFlatButton}" />
-        <Popup
-            HorizontalOffset="-185"
-            IsOpen="{Binding ElementName=JumpToggle, Path=IsChecked}"
-            Placement="Bottom"
-            PlacementTarget="{Binding ElementName=JumpToggle}"
-            StaysOpen="False">
-            <StackPanel
-                Width="300"
-                HorizontalAlignment="Right"
-                Background="{DynamicResource MaterialDesignPaper}">
-                <local:JumpUserControl DataContext="{Binding JumpViewModel}" />
-            </StackPanel>
-        </Popup>
-
-        <ToggleButton
-            x:Name="AutoToggle"
-            Height="25"
-            DockPanel.Dock="Right"
-            Style="{StaticResource MaterialDesignFlatButton}">
-            <ToggleButton.Content>
+            <ToggleButton
+                x:Name="JumpToggle"
+                Margin="4,0,0,0"
+                DockPanel.Dock="Right"
+                Style="{StaticResource ArtixMenuToggleButton}"
+                ToolTip="Jump to map cell and pad">
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="ProgressCheck" Visibility="{Binding AutoViewModel.Auto.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    <TextBlock Margin="3,0,0,0" Text="Auto" />
+                    <materialDesign:PackIcon
+                        Width="14"
+                        Height="14"
+                        Margin="0,0,5,0"
+                        VerticalAlignment="Center"
+                        Kind="CompassOutline" />
+                    <TextBlock VerticalAlignment="Center" Text="Jump" />
                 </StackPanel>
-            </ToggleButton.Content>
-        </ToggleButton>
-        <Popup
-            HorizontalOffset="-220"
-            IsOpen="{Binding ElementName=AutoToggle, Path=IsChecked}"
-            Placement="Bottom"
-            PlacementTarget="{Binding ElementName=AutoToggle}"
-            StaysOpen="False">
-            <StackPanel
-                Width="400"
-                HorizontalAlignment="Right"
-                Background="{DynamicResource MaterialDesignPaper}">
-                <local:AutoUserControl DataContext="{Binding AutoViewModel}" />
-            </StackPanel>
-        </Popup>
+            </ToggleButton>
+            <Popup
+                AllowsTransparency="True"
+                HorizontalOffset="-220"
+                IsOpen="{Binding ElementName=JumpToggle, Path=IsChecked}"
+                Placement="Bottom"
+                PlacementTarget="{Binding ElementName=JumpToggle}"
+                PopupAnimation="Fade"
+                StaysOpen="False"
+                VerticalOffset="4">
+                <Border
+                    Width="320"
+                    Background="#FF141822"
+                    BorderBrush="{StaticResource ArtixBorderGoldBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                    <local:JumpUserControl DataContext="{Binding JumpViewModel}" />
+                </Border>
+            </Popup>
 
-        <Menu Foreground="{DynamicResource PrimaryHueMidBrush}" ItemsSource="{Binding MainMenuItems}">
-            <Menu.ItemContainerStyle>
-                <Style BasedOn="{StaticResource MaterialDesignMenuItem}" TargetType="MenuItem">
-                    <Setter Property="MaxHeight" Value="25" />
-                    <Setter Property="Padding" Value="6,0" />
-                    <Setter Property="ItemsSource" Value="{Binding SubItems}" />
-                    <Setter Property="Command" Value="{Binding Command}" />
-                    <Setter Property="HeaderTemplate">
-                        <Setter.Value>
-                            <DataTemplate>
-                                <TextBlock
-                                    Height="42"
-                                    FontSize="15"
-                                    Text="{Binding Header}" />
-                            </DataTemplate>
-                        </Setter.Value>
-                    </Setter>
-                    <Setter Property="ItemContainerStyle">
-                        <Setter.Value>
-                            <Style BasedOn="{StaticResource MaterialDesignMenuItem}" TargetType="MenuItem">
-                                <Setter Property="ItemsSource" Value="{Binding SubItems}" />
-                                <Setter Property="Command" Value="{Binding Command}" />
+            <ToggleButton
+                x:Name="AutoToggle"
+                Margin="4,0,0,0"
+                DockPanel.Dock="Right"
+                Style="{StaticResource ArtixMenuToggleButton}"
+                ToolTip="Quick Auto Attack / Auto Hunt controls">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse
+                        Width="7"
+                        Height="7"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        Fill="{StaticResource ArtixSuccessBrush}"
+                        Visibility="{Binding AutoViewModel.Auto.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Ellipse.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation
+                                            Storyboard.TargetProperty="Opacity"
+                                            From="1"
+                                            To="0.35"
+                                            Duration="0:0:0.9" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Ellipse.Triggers>
+                    </Ellipse>
+                    <materialDesign:PackIcon
+                        Width="14"
+                        Height="14"
+                        Margin="0,0,5,0"
+                        VerticalAlignment="Center"
+                        Kind="SwordCross" />
+                    <TextBlock VerticalAlignment="Center" Text="Auto" />
+                </StackPanel>
+            </ToggleButton>
+            <Popup
+                AllowsTransparency="True"
+                HorizontalOffset="-235"
+                IsOpen="{Binding ElementName=AutoToggle, Path=IsChecked}"
+                Placement="Bottom"
+                PlacementTarget="{Binding ElementName=AutoToggle}"
+                PopupAnimation="Fade"
+                StaysOpen="False"
+                VerticalOffset="4">
+                <Border
+                    Width="410"
+                    Background="#FF141822"
+                    BorderBrush="{StaticResource ArtixBorderGoldBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                    <local:AutoUserControl DataContext="{Binding AutoViewModel}" />
+                </Border>
+            </Popup>
+
+            <!--  Left Primary Navigation Menu  -->
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                <Menu
+                    Background="Transparent"
+                    ItemsSource="{Binding MainMenuItems}">
+                    <Menu.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource ArtixTopMenuItemStyle}" TargetType="MenuItem">
+                            <Setter Property="ItemsSource" Value="{Binding SubItems}" />
+                            <Setter Property="Command" Value="{Binding Command}" />
+                            <Setter Property="Header" Value="{Binding Header}" />
+                            <Setter Property="ItemContainerStyle">
+                                <Setter.Value>
+                                    <Style BasedOn="{StaticResource ArtixSubMenuItemStyle}" TargetType="MenuItem">
+                                        <Setter Property="ItemsSource" Value="{Binding SubItems}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                        <Setter Property="Header" Value="{Binding Header}" />
+                                    </Style>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Menu.ItemContainerStyle>
+                </Menu>
+                <Menu Background="Transparent">
+                    <MenuItem
+                        Header="Plugins"
+                        ItemsSource="{Binding Plugins}"
+                        Style="{StaticResource ArtixTopMenuItemStyle}">
+                        <MenuItem.ItemContainerStyle>
+                            <Style BasedOn="{StaticResource ArtixSubMenuItemStyle}" TargetType="MenuItem">
                                 <Setter Property="Header" Value="{Binding Header}" />
+                                <Setter Property="Command" Value="{Binding Command}" />
                             </Style>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </Menu.ItemContainerStyle>
-        </Menu>
-        <Menu Foreground="{DynamicResource PrimaryHueMidBrush}">
-            <MenuItem
-                Height="25"
-                Header="Plugins"
-                ItemsSource="{Binding Plugins}">
-                <MenuItem.ItemContainerStyle>
-                    <Style BasedOn="{StaticResource MaterialDesignMenuItem}" TargetType="MenuItem">
-                        <Setter Property="Header" Value="{Binding Header}" />
-                        <Setter Property="Command" Value="{Binding Command}" />
-                    </Style>
-                </MenuItem.ItemContainerStyle>
-            </MenuItem>
-        </Menu>
-    </DockPanel>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
+                </Menu>
+            </StackPanel>
+        </DockPanel>
+    </Border>
 </UserControl>

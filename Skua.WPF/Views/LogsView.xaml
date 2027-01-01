@@ -8,30 +8,66 @@
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     d:DataContext="{d:DesignInstance vms:LogsViewModel}"
     d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignWidth="700"
     mc:Ignorable="d">
-    <DockPanel Margin="6">
+    <Border Padding="12" Background="{StaticResource ArtixCanvasBrush}">
+        <DockPanel>
         <ListBox
+            Margin="0,0,0,8"
+            Background="Transparent"
+            BorderThickness="0"
             DockPanel.Dock="Top"
             ItemsSource="{Binding LogTabs}"
-            SelectedItem="{Binding SelectedTab}"
-            Style="{StaticResource MaterialDesignChoiceChipPrimaryOutlineListBox}">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock
-                        Width="60"
-                        materialDesign:RippleAssist.IsDisabled="True"
-                        Style="{StaticResource MaterialDesignButtonTextBlock}"
-                        Text="{Binding Title}"
-                        TextAlignment="Center" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
+            SelectedItem="{Binding SelectedTab}">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <StackPanel Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Margin" Value="0,0,6,0" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Foreground" Value="{StaticResource ArtixTextSecondaryBrush}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border
+                                    x:Name="TabPill"
+                                    Padding="12,5"
+                                    Background="#FF141822"
+                                    BorderBrush="#FF252A38"
+                                    BorderThickness="1"
+                                    CornerRadius="14">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="TabPill" Property="Background" Value="#FF1E2434" />
+                                        <Setter Property="Foreground" Value="{StaticResource ArtixTextPrimaryBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="TabPill" Property="Background" Value="{StaticResource ArtixGoldTintBrush}" />
+                                        <Setter TargetName="TabPill" Property="BorderBrush" Value="{StaticResource ArtixBorderGoldBrightBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource ArtixGoldTextBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock
+                        FontSize="12"
+                        Text="{Binding Title}"
+                        TextAlignment="Center" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
         </ListBox>
         <ContentPresenter Content="{Binding SelectedTab}" />
-    </DockPanel>
+        </DockPanel>
+    </Border>
 </UserControl>

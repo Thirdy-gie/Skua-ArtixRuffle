@@ -9,28 +9,25 @@
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     xmlns:wpf="clr-namespace:Skua.WPF"
     d:DataContext="{d:DesignInstance vms:LogTabViewModel}"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="380"
+    d:DesignWidth="600"
     mc:Ignorable="d">
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition />
-        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition />
-            <RowDefinition Height="auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ListBox
             Grid.Row="0"
-            Grid.Column="0"
-            Grid.ColumnSpan="2"
+            FontFamily="{StaticResource ArtixMonoFont}"
+            FontSize="11.5"
             ItemsSource="{Binding Logs}"
+            ScrollViewer.CanContentScroll="True"
             SelectionMode="Multiple"
-            VirtualizingPanel.IsVirtualizing="True"
-            VirtualizingPanel.VirtualizationMode="Recycling"
             VirtualizingPanel.CacheLength="10,10"
             VirtualizingPanel.CacheLengthUnit="Item"
-            ScrollViewer.CanContentScroll="True">
+            VirtualizingPanel.IsVirtualizing="True"
+            VirtualizingPanel.VirtualizationMode="Recycling">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <VirtualizingStackPanel />
@@ -41,7 +38,7 @@
                 <wpf:ListBoxScrollToCaretBehavior />
             </b:Interaction.Behaviors>
         </ListBox>
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="1" Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
@@ -49,19 +46,22 @@
             </Grid.ColumnDefinitions>
             <Button
                 Grid.Column="0"
-                Margin="0,6,3,0"
+                Margin="0,0,4,0"
                 Command="{Binding ClearLogCommand}"
-                Content="Clear" />
+                Content="Clear"
+                Style="{StaticResource ArtixSecondaryButton}" />
             <Button
                 Grid.Column="1"
-                Margin="3,6,3,0"
+                Margin="4,0"
                 Command="{Binding CopyLogCommand}"
-                Content="Copy" />
+                Content="Copy"
+                Style="{StaticResource ArtixSecondaryButton}" />
             <Button
                 Grid.Column="2"
-                Margin="3,6,0,0"
+                Margin="4,0,0,0"
                 Command="{Binding SaveLogCommand}"
-                Content="Save" />
+                Content="Save"
+                Style="{StaticResource ArtixSecondaryButton}" />
         </Grid>
     </Grid>
 </UserControl>

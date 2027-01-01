@@ -7,26 +7,32 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     d:DataContext="{d:DesignInstance vms:HotKeyItemViewModel}"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="48"
+    d:DesignWidth="400"
     mc:Ignorable="d">
-    <Grid Margin="3">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition SharedSizeGroup="Title" />
-            <ColumnDefinition />
-        </Grid.ColumnDefinitions>
-        <TextBlock
-            Grid.Column="0"
-            Margin="3,0,6,0"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Center"
-            FontSize="16"
-            FontWeight="Bold"
-            Text="{Binding Title, FallbackValue=HotKey, StringFormat={}{0}:}"
-            TextAlignment="Right" />
-        <Button
-            Grid.Column="1"
-            Command="{Binding EditHotKeyCommand}"
-            Content="{Binding KeyGesture}" />
-    </Grid>
+    <Border
+        Margin="0,3"
+        Padding="12,7"
+        Background="#FF161A24"
+        BorderBrush="#FF252A38"
+        BorderThickness="1"
+        CornerRadius="7">
+        <DockPanel LastChildFill="True">
+            <Button
+                Command="{Binding EditHotKeyCommand}"
+                Content="{Binding KeyGesture}"
+                DockPanel.Dock="Right"
+                Style="{StaticResource ArtixKeycapButton}"
+                ToolTip="Click to assign a new key binding" />
+            <TextBlock
+                Margin="0,0,12,0"
+                VerticalAlignment="Center"
+                FontFamily="{StaticResource ArtixUiFont}"
+                FontSize="13"
+                FontWeight="Medium"
+                Foreground="{StaticResource ArtixTextPrimaryBrush}"
+                Text="{Binding Title, FallbackValue=HotKey}"
+                TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+    </Border>
 </UserControl>

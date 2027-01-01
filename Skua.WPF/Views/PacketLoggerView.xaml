@@ -10,40 +10,47 @@
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     xmlns:wpf="clr-namespace:Skua.WPF"
     d:DataContext="{d:DesignInstance vms:PacketLoggerViewModel}"
-    d:DesignHeight="450"
+    d:DesignHeight="480"
     d:DesignWidth="800"
     mc:Ignorable="d">
-    <Grid Margin="6">
+    <Border Padding="12" Background="{StaticResource ArtixCanvasBrush}">
+        <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*" />
-            <ColumnDefinition />
+            <ColumnDefinition Width="2.1*" />
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto" />
-            <RowDefinition />
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+
         <TextBox
             x:Name="txtLogSearchBox"
             Grid.Row="0"
             Grid.Column="0"
-            Margin="0,0,3,3"
-            materialDesign:HintAssist.Hint="Search packets"
+            Margin="0,0,8,8"
+            Style="{StaticResource ArtixSearchTextBox}"
+            Tag="Search logged packets..."
             TextChanged="TxtLogSearchBox_TextChanged" />
+
         <TextBox
             x:Name="txtFilterSearchBox"
             Grid.Row="0"
             Grid.Column="1"
-            Margin="3,0,0,3"
-            materialDesign:HintAssist.Hint="Search filters"
+            Margin="0,0,0,8"
+            Style="{StaticResource ArtixSearchTextBox}"
+            Tag="Search filters..."
             TextChanged="TxtFilterSearchBox_TextChanged" />
+
         <ListBox
             x:Name="lstPackets"
             Grid.Row="1"
             Grid.Column="0"
-            Margin="0,3,3,3"
+            Margin="0,0,8,8"
+            FontFamily="{StaticResource ArtixMonoFont}"
+            FontSize="12"
             ItemsSource="{Binding PacketLogs}"
             SelectionMode="Multiple"
             VirtualizingPanel.IsVirtualizing="True"
@@ -58,11 +65,12 @@
                 <wpf:ListBoxScrollToCaretBehavior />
             </b:Interaction.Behaviors>
         </ListBox>
+
         <ScrollViewer
             Grid.Row="1"
             Grid.RowSpan="2"
             Grid.Column="1"
-            Margin="3,0,0,3"
+            Margin="0,0,0,8"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding PacketFilters}">
@@ -77,34 +85,35 @@
                             HorizontalAlignment="Stretch"
                             Content="{Binding Content}"
                             IsChecked="{Binding IsChecked}"
-                            Style="{StaticResource MaterialDesignFilterChipPrimaryOutlineCheckBox}" />
+                            Style="{StaticResource ArtixOptionSwitchCheckBox}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <Grid Grid.Row="2">
+
+        <Grid Grid.Row="2" Grid.Column="0" Margin="0,0,8,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
             </Grid.ColumnDefinitions>
             <Button
                 Grid.Column="0"
-                Margin="0,3,3,3"
+                Margin="0,0,4,0"
                 Click="UnselectAllLogs"
-                Content="Unselect All Logs"
-                Style="{StaticResource MaterialDesignPaperButton}" />
+                Content="Unselect All"
+                Style="{StaticResource ArtixSecondaryButton}" />
             <Button
                 Grid.Column="1"
-                Margin="3,3,0,3"
+                Margin="4,0,0,0"
                 Command="{Binding ClearFiltersCommand}"
                 Content="Clear Filters"
-                Style="{StaticResource MaterialDesignPaperButton}" />
+                Style="{StaticResource ArtixSecondaryButton}" />
         </Grid>
+
         <Grid
-            Grid.Row="4"
+            Grid.Row="3"
             Grid.Column="0"
-            Grid.ColumnSpan="2"
-            Margin="0,3,0,0">
+            Grid.ColumnSpan="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
@@ -112,21 +121,24 @@
             </Grid.ColumnDefinitions>
             <Button
                 Grid.Column="0"
-                Margin="0,0,3,0"
+                Margin="0,0,4,0"
                 Command="{Binding ClearPacketLogsCommand}"
-                Content="Clear" />
+                Content="Clear"
+                Style="{StaticResource ArtixSecondaryButton}" />
             <Button
                 Grid.Column="1"
-                Margin="3,0"
+                Margin="4,0"
                 Command="{Binding SavePacketLogsCommand}"
-                Content="Save" />
+                Content="Save"
+                Style="{StaticResource ArtixPrimaryButton}" />
             <CheckBox
                 Grid.Column="2"
-                Margin="3,0,0,0"
+                Margin="4,0,0,0"
                 HorizontalAlignment="Stretch"
-                Content="Enabled"
+                Content="Capture Packets"
                 IsChecked="{Binding IsReceivingPackets}"
-                Style="{StaticResource MaterialDesignFilterChipPrimaryOutlineCheckBox}" />
+                Style="{StaticResource ArtixOptionSwitchCheckBox}" />
         </Grid>
-    </Grid>
+        </Grid>
+    </Border>
 </UserControl>

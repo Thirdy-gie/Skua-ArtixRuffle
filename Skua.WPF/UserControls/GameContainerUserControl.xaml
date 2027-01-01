@@ -4,77 +4,164 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:Skua.WPF"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="520"
+    d:DesignWidth="940"
     mc:Ignorable="d">
-    <Grid Background="#121212">
+    <Grid Background="{StaticResource ArtixCanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!--  Artix Ruffle Engine Telemetry & Controls Bar  -->
         <Border
             x:Name="EngineBar"
             Grid.Row="0"
-            Padding="8,3"
-            Background="#1B1B1F"
-            BorderBrush="#2C2C34"
+            Height="32"
+            Padding="10,0"
+            Background="#FF0E1118"
+            BorderBrush="{StaticResource ArtixBorderSubtleBrush}"
             BorderThickness="0,0,0,1"
             Visibility="Collapsed">
-            <DockPanel LastChildFill="False">
-                <TextBlock
-                    x:Name="EngineStatusText"
+            <DockPanel VerticalAlignment="Center" LastChildFill="False">
+                <!--  Left: Live Status Pulse + Telemetry  -->
+                <StackPanel
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
-                    FontSize="11"
-                    Foreground="#B8C0CC"
-                    Text="Artix BattleOn Engine (Ruffle)" />
+                    Orientation="Horizontal">
+                    <Ellipse
+                        x:Name="EngineStatusDot"
+                        Width="7"
+                        Height="7"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Fill="{StaticResource ArtixGoldBrush}">
+                        <Ellipse.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard AutoReverse="True" RepeatBehavior="Forever">
+                                        <DoubleAnimation
+                                            Storyboard.TargetProperty="Opacity"
+                                            From="1"
+                                            To="0.4"
+                                            Duration="0:0:1.2" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Ellipse.Triggers>
+                    </Ellipse>
+                    <TextBlock
+                        x:Name="EngineStatusText"
+                        VerticalAlignment="Center"
+                        FontFamily="{StaticResource ArtixUiFont}"
+                        FontSize="11.5"
+                        Foreground="{StaticResource ArtixTextSecondaryBrush}"
+                        Text="Artix BattleOn Engine (Ruffle)"
+                        Typography.NumeralAlignment="Tabular" />
+                </StackPanel>
+
+                <!--  Right: Lag Killer Switch · Pop Out / Dock · Reload  -->
                 <StackPanel
+                    VerticalAlignment="Center"
                     DockPanel.Dock="Right"
                     Orientation="Horizontal">
                     <CheckBox
                         x:Name="AllowLagKillerCheckBox"
-                        Margin="0,0,10,0"
+                        Margin="0,0,8,0"
                         VerticalAlignment="Center"
                         Checked="AllowLagKillerCheckBox_Changed"
                         Content="Lag Killer"
-                        FontSize="11"
-                        Foreground="#CBD5E1"
-                        ToolTip="Unchecked (default): Full VFX, SFX, and animations stay active across all scripts. Checked: Immediately enables Lag Killer and turns off all animations, VFX, SFX, players, and monsters."
+                        Style="{StaticResource ArtixCrimsonToolbarSwitchCheckBox}"
+                        ToolTip="Off (default): Full VFX, SFX, and animations stay active across all scripts. On: Enables Lag Killer and disables animations, VFX, SFX, players, and monsters."
                         Unchecked="AllowLagKillerCheckBox_Changed" />
+
                     <Button
                         x:Name="PopOutButton"
-                        Height="20"
                         Margin="0,0,6,0"
-                        Padding="8,0"
                         Click="PopOutButton_Click"
                         Content="Pop Out Engine"
-                        FontSize="11"
-                        ToolTip="Toggle between embedding Artix BattleOn Engine inside Skua and a standalone window" />
+                        Style="{StaticResource ArtixToolbarButton}"
+                        ToolTip="Toggle between embedding Artix BattleOn Engine inside LoreForge and a standalone window" />
+
                     <Button
                         x:Name="ReloadEngineButton"
-                        Height="20"
-                        Padding="8,0"
                         Click="ReloadEngineButton_Click"
-                        Content="Reload Engine"
-                        FontSize="11"
-                        ToolTip="Restart Artix BattleOn Engine" />
+                        Style="{StaticResource ArtixToolbarButton}"
+                        ToolTip="Restart Artix BattleOn Engine">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon
+                                Width="13"
+                                Height="13"
+                                Margin="0,0,5,0"
+                                VerticalAlignment="Center"
+                                Kind="Refresh" />
+                            <TextBlock VerticalAlignment="Center" Text="Reload Engine" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </DockPanel>
         </Border>
 
+        <!--  Game Viewport + Branded Loading Stage  -->
         <Grid Grid.Row="1">
-            <ProgressBar
+            <Border
                 x:Name="LoadingBar"
-                Width="150"
-                Height="150"
                 Panel.ZIndex="2"
-                IsIndeterminate="True"
-                Style="{StaticResource MaterialDesignCircularProgressBar}" />
+                Background="{StaticResource ArtixCanvasBrush}">
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                    <Image
+                        Width="78"
+                        Height="78"
+                        HorizontalAlignment="Center"
+                        RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.Source>
+                            <BitmapImage DecodePixelHeight="156" UriSource="../SkuaImage.png" />
+                        </Image.Source>
+                        <Image.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard AutoReverse="True" RepeatBehavior="Forever">
+                                        <DoubleAnimation
+                                            Storyboard.TargetProperty="Opacity"
+                                            From="1"
+                                            To="0.72"
+                                            Duration="0:0:1.4" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Image.Triggers>
+                    </Image>
+                    <TextBlock
+                        Margin="0,14,0,4"
+                        HorizontalAlignment="Center"
+                        FontFamily="{StaticResource ArtixDisplayFont}"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        Foreground="{StaticResource ArtixTextPrimaryBrush}"
+                        Text="LoreForge" />
+                    <TextBlock
+                        Margin="0,0,0,16"
+                        HorizontalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{StaticResource ArtixTextMutedBrush}"
+                        Text="Initializing Artix BattleOn Engine (Ruffle)..." />
+                    <ProgressBar
+                        Width="210"
+                        Height="3"
+                        Background="#FF1C212E"
+                        BorderThickness="0"
+                        Foreground="{StaticResource ArtixGoldBrush}"
+                        IsIndeterminate="True" />
+                </StackPanel>
+            </Border>
+
             <WindowsFormsHost
                 x:Name="gameContainer"
-                Margin="1,0,1,1"
+                Margin="0"
                 Panel.ZIndex="1"
                 Visibility="Visible" />
         </Grid>

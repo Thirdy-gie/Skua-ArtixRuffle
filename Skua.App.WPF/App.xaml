@@ -11,11 +11,12 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <materialDesign:BundledTheme
-                    BaseTheme="Inherit"
+                    BaseTheme="Dark"
                     ColorAdjustment="{materialDesign:ColorAdjustment}"
-                    PrimaryColor="BlueGrey"
+                    PrimaryColor="Amber"
                     SecondaryColor="Red" />
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.Defaults.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Skua.WPF;component/XAML/ArtixTheme.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Skua.WPF;component/Themes/CustomWindowTheme.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Skua.WPF;component/XAML/DataTemplates.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Skua.WPF;component/XAML/Converters.xaml" />

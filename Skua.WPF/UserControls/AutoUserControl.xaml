@@ -7,80 +7,115 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     d:DataContext="{d:DesignInstance vms:AutoViewModel}"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="220"
+    d:DesignWidth="400"
     mc:Ignorable="d">
-    <Grid Margin="6">
+    <Grid Margin="14,12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
             <ColumnDefinition />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--#region Auto-->
+        <!--  Header  -->
+        <DockPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+                <materialDesign:PackIcon
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,7,0"
+                    VerticalAlignment="Center"
+                    Foreground="{StaticResource ArtixGoldBrush}"
+                    Kind="SwordCross" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontFamily="{StaticResource ArtixDisplayFont}"
+                    FontSize="13.5"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource ArtixTextPrimaryBrush}"
+                    Text="Auto Combat" />
+            </StackPanel>
+            <Border
+                Padding="8,2"
+                HorizontalAlignment="Right"
+                Background="{StaticResource ArtixSuccessTintBrush}"
+                BorderBrush="{StaticResource ArtixSuccessBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Visibility="{Binding Auto.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock
+                    FontSize="11"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource ArtixSuccessBrush}"
+                    Text="Running" />
+            </Border>
+        </DockPanel>
+
+        <!--  Start / Stop Actions  -->
         <Button
+            Grid.Row="1"
             Grid.Column="0"
-            Margin="0,0,3,3"
+            Margin="0,0,4,10"
             Command="{Binding StartAutoAttackCommand}"
             Content="Auto Attack"
+            Style="{StaticResource ArtixPrimaryButton}"
             Visibility="{Binding Auto.IsRunning, Converter={StaticResource InverseBoolToVisConverter}}" />
         <Button
+            Grid.Row="1"
             Grid.Column="1"
-            Margin="3,0,0,3"
+            Margin="4,0,0,10"
             Command="{Binding StartAutoHuntCommand}"
             Content="Auto Hunt"
+            Style="{StaticResource ArtixSecondaryButton}"
             Visibility="{Binding Auto.IsRunning, Converter={StaticResource InverseBoolToVisConverter}}" />
         <Button
-            Grid.Column="0"
-            Grid.ColumnSpan="2"
-            Margin="0,0,0,3"
-            d:Visibility="Hidden"
-            Command="{Binding StopAutoAsyncCommand}"
-            Content="Stop"
-            Visibility="{Binding Auto.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <!--#endregion-->
-
-        <!--#region Select Class-->
-        <Grid
             Grid.Row="1"
             Grid.Column="0"
             Grid.ColumnSpan="2"
-            Margin="0">
+            Margin="0,0,0,10"
+            d:Visibility="Hidden"
+            Command="{Binding StopAutoAsyncCommand}"
+            Content="Stop Auto Combat"
+            Style="{StaticResource ArtixDangerButton}"
+            Visibility="{Binding Auto.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+        <!--  Class & Mode  -->
+        <Grid
+            Grid.Row="2"
+            Grid.Column="0"
+            Grid.ColumnSpan="2"
+            Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="3*" />
                 <ColumnDefinition Width="2*" />
             </Grid.ColumnDefinitions>
-            <DockPanel Grid.Column="0" Margin="0,0,3,0">
-                <ComboBox
-                    Margin="0,0,3,0"
-                    DropDownOpened="ComboBox_DropDownOpened"
-                    materialDesign:HintAssist.Hint="Class"
-                    ItemsSource="{Binding PlayerClasses}"
-                    SelectedItem="{Binding SelectedClass}" />
-            </DockPanel>
+            <ComboBox
+                Grid.Column="0"
+                Margin="0,0,5,0"
+                materialDesign:HintAssist.Hint="Class"
+                DropDownOpened="ComboBox_DropDownOpened"
+                ItemsSource="{Binding PlayerClasses}"
+                SelectedItem="{Binding SelectedClass}" />
             <ComboBox
                 Grid.Column="1"
-                Height="32"
-                Margin="3,0,0,0"
+                Margin="5,0,0,0"
                 materialDesign:HintAssist.Hint="Mode"
                 ItemsSource="{Binding CurrentClassModeStrings}"
                 SelectedItem="{Binding SelectedClassModeString}" />
         </Grid>
-        <!--#endregion-->
 
-        <!--#region Manual MapID-->
+        <!--  Manual MapIDs  -->
         <TextBox
-            Grid.Row="2"
+            Grid.Row="3"
             Grid.Column="0"
             Grid.ColumnSpan="2"
-            Margin="0,6,0,0"
-            materialDesign:HintAssist.Hint="Manual MapIDs (optional)"
+            materialDesign:HintAssist.Hint="Manual MapIDs (optional, comma-separated)"
             Text="{Binding ManualMapIDs, UpdateSourceTrigger=PropertyChanged}"
-            ToolTip="Enter MapIDs separated by commas for priority targeting (e.g., 12345, 67890). First available monster in the list will be attacked. If it dies, switches to next available, but returns to first when it respawns." />
-        <!--#endregion-->
+            ToolTip="Enter MapIDs separated by commas for priority targeting (e.g., 12345, 67890). First available monster in the list will be attacked." />
     </Grid>
 </UserControl>

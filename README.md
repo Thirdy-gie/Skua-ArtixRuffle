@@ -1,8 +1,13 @@
-# Skua — Artix BattleOn Engine (Ruffle) Edition
+# LoreForge — Artix BattleOn Engine (Ruffle) Edition for Skua
 
-Run **Artix Entertainment's official BattleOn Engine (Ruffle)** directly inside **Skua** so you can play AQW with modern Ruffle performance (Vulkan/hybrid renderer, Smooth Motion, zero CleanFlash dependency) while running all of your standard **Skua C# scripts** (`CoreBots.cs`, `Scripts-Skua`, combat, skills, drops, packets, auras, and plugins).
+Run **Artix Entertainment's official BattleOn Engine (Ruffle)** directly inside **LoreForge** (an Artix-themed redesign of [auqw/Skua](https://github.com/auqw/Skua)) so you can play AQW with modern Ruffle performance (Vulkan/hybrid renderer, Smooth Motion, zero CleanFlash dependency) while running 100% of your standard **Skua C# scripts** (`CoreBots.cs`, `Scripts-Skua`, combat, skills, drops, packets, auras, and plugins).
 
-Built on top of [auqw/Skua](https://github.com/auqw/Skua) without modifying Artix's closed-source engine binary.
+Built on top of [auqw/Skua](https://github.com/auqw/Skua) without modifying Artix's closed-source engine binary or breaking any Skua script APIs.
+
+### LoreForge UI Highlights
+- **Artix Forge Aesthetic:** Custom obsidian steel, forged gold, and BattleOn crimson visual system (`Artix Forge` & `BattleOn Crimson` presets) with a custom heraldic emblem and multi-resolution icon.
+- **Categorized Game & App Options:** Reorganized into **Combat & Movement**, **Visuals & Performance**, **Drops & Farming**, and **Relogin & Timings** with instant search, category filter pills, animated toggle switches, and unnecessary vanity spoofs removed from the UI (underlying C# `IScriptOption` properties remain 100% intact for scripts).
+- **Upgraded Chrome & Tool Views:** Live pulsing engine telemetry bar, crimson-accented Lag Killer toggle switch, tactile monospace keycaps in **HotKeys**, and cohesive styling across **Auto**, **Jump**, **Scripts**, **Console**, **Packet Interceptor**, **Packet Logger**, **Logs**, and **LoreForge Hub**.
 
 ---
 

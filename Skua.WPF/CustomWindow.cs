@@ -57,7 +57,7 @@ public partial class CustomWindow : Window
     }
 
     public static readonly DependencyProperty TitleTextProperty =
-        DependencyProperty.Register("TitleText", typeof(string), typeof(CustomWindow), new PropertyMetadata("Skua"));
+        DependencyProperty.Register("TitleText", typeof(string), typeof(CustomWindow), new PropertyMetadata("LoreForge"));
 
     /// <summary>
     /// Dependency property to set if the custom window should have square corners instead of rounded ones.

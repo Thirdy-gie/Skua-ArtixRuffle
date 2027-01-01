@@ -13,7 +13,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IScriptPlayer _player = Ioc.Default.GetRequiredService<IScriptPlayer>();
     private readonly IDispatcherService _dispatcherService = Ioc.Default.GetRequiredService<IDispatcherService>();
 
-    [ObservableProperty] private string _title = "Skua";
+    [ObservableProperty] private string _title = "LoreForge";
     [ObservableProperty] private bool _showUsernameInTitle;
 
     public MainViewModel()
@@ -39,10 +39,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void UpdateTitle(string username)
     {
-        string title = $"Skua - {_settingsService.Get("ApplicationVersion", "0.0.0.0")}";
+        string title = $"LoreForge · {_settingsService.Get("ApplicationVersion", "0.0.0.0")}";
 
         if (ShowUsernameInTitle && !string.IsNullOrWhiteSpace(username))
-            title += $" : {username}";
+            title += $" · {username}";
 
         Title = title;
     }

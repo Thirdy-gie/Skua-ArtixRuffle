@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Skua.WPF.UserControls;
 
@@ -58,6 +59,7 @@ public partial class GameContainerUserControl : UserControl
         recipient.Dispatcher.BeginInvoke(() =>
         {
             recipient.EngineBar.Visibility = Visibility.Visible;
+            recipient.EngineStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xD9, 0xA7, 0x4A));
             recipient.EngineStatusText.Text = $"Artix BattleOn Engine (Ruffle) · PID {message.ProcessId} · Connecting bridge...";
             recipient.gameContainer.Child = recipient._ruffleHostPanel;
             recipient.gameContainer.Visibility = Visibility.Visible;
@@ -154,6 +156,9 @@ public partial class GameContainerUserControl : UserControl
     private void UpdateDockUiState(int pid)
     {
         PopOutButton.Content = _embedder.IsDocked ? "Pop Out Engine" : "Dock Engine";
+        EngineStatusDot.Fill = _embedder.IsDocked
+            ? new SolidColorBrush(Color.FromRgb(0x39, 0xB9, 0x80))
+            : new SolidColorBrush(Color.FromRgb(0x5B, 0x9B, 0xD5));
         if (pid > 0)
         {
             EngineStatusText.Text = _embedder.IsDocked

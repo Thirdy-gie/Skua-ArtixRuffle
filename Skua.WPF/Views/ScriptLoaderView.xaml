@@ -9,101 +9,148 @@
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     xmlns:wpf="clr-namespace:Skua.WPF"
     d:DataContext="{d:DesignInstance vms:ScriptLoaderViewModel}"
-    d:DesignHeight="450"
-    d:DesignWidth="350"
+    d:DesignHeight="500"
+    d:DesignWidth="400"
     mc:Ignorable="d">
-    <Grid Margin="6">
+    <Grid Background="{StaticResource ArtixCanvasBrush}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
-            <RowDefinition />
-            <RowDefinition Height="auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Grid.Row="0" HorizontalAlignment="Center">
-            <TextBlock
-                Margin="0,0,0,3"
-                HorizontalAlignment="Center"
-                Style="{StaticResource MaterialDesignHeadline6TextBlock}"
-                ToolTip="{Binding ScriptErrorToolTip}">
-                <Run Text="Status:" />
-                <Run Text="{Binding ScriptStatus, FallbackValue='[No script]'}" />
-            </TextBlock>
-            <TextBlock
-                Margin="0,3"
-                HorizontalAlignment="Center"
-                FontSize="20"
-                Text="{Binding LoadedScript, FallbackValue='No script loaded'}" />
-        </StackPanel>
-        <Grid Grid.Row="1" Margin="0,3">
+
+        <!--  Script Status Header  -->
+        <Border
+            Grid.Row="0"
+            Margin="12,12,12,8"
+            Padding="14,12"
+            Background="#FF141822"
+            BorderBrush="{StaticResource ArtixBorderSubtleBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            ToolTip="{Binding ScriptErrorToolTip}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,4">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="11.5"
+                        FontWeight="Medium"
+                        Foreground="{StaticResource ArtixTextMutedBrush}"
+                        Text="Script Status" />
+                    <Border
+                        Padding="8,2"
+                        HorizontalAlignment="Right"
+                        Background="{StaticResource ArtixGoldTintBrush}"
+                        BorderBrush="{StaticResource ArtixBorderGoldBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10">
+                        <TextBlock
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Foreground="{StaticResource ArtixGoldTextBrush}"
+                            Text="{Binding ScriptStatus, FallbackValue='[No script]'}" />
+                    </Border>
+                </DockPanel>
+                <TextBlock
+                    FontFamily="{StaticResource ArtixDisplayFont}"
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource ArtixTextPrimaryBrush}"
+                    Text="{Binding LoadedScript, FallbackValue='No script loaded'}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <!--  Controls Grid  -->
+        <Grid Grid.Row="1" Margin="12,0,12,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="auto" />
-                <RowDefinition Height="auto" />
-                <RowDefinition Height="auto" />
-                <RowDefinition Height="auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+
             <Button
                 Grid.Row="0"
                 Grid.Column="0"
-                Margin="0,0,3,3"
+                Margin="0,0,4,6"
                 Command="{Binding LoadScriptCommand}"
-                Content="Load Script" />
+                Content="Load Script"
+                Style="{StaticResource ArtixSecondaryButton}" />
             <Button
                 Grid.Row="0"
                 Grid.Column="1"
-                Margin="3,0,0,3"
-                Command="{Binding OpenVSCodeCommand}"
-                Content="Open VSCode" />
+                Margin="4,0,0,6"
+                Command="{Binding OpenScriptRepoCommand}"
+                Content="Search Scripts"
+                Style="{StaticResource ArtixSecondaryButton}" />
+
             <Button
                 Grid.Row="1"
                 Grid.Column="0"
-                Margin="0,3,3,3"
+                Margin="0,0,4,6"
                 Command="{Binding EditScriptCommand}"
-                Content="Edit Script" />
+                Content="Edit Script"
+                Style="{StaticResource ArtixSecondaryButton}" />
             <Button
                 Grid.Row="1"
                 Grid.Column="1"
-                Margin="3,3,0,3"
-                Command="{Binding OpenScriptRepoCommand}"
-                Content="Search Scripts" />
+                Margin="4,0,0,6"
+                Command="{Binding OpenVSCodeCommand}"
+                Content="Open VSCode"
+                Style="{StaticResource ArtixSecondaryButton}" />
+
             <Button
                 Grid.Row="2"
                 Grid.Column="0"
                 Grid.ColumnSpan="2"
-                Margin="0,3"
+                Margin="0,0,0,6"
                 Command="{Binding EditScriptConfigCommand}"
                 Content="Edit Script Options"
-                IsEnabled="{Binding ToggleScriptEnabled, UpdateSourceTrigger=PropertyChanged}" />
+                IsEnabled="{Binding ToggleScriptEnabled, UpdateSourceTrigger=PropertyChanged}"
+                Style="{StaticResource ArtixSecondaryButton}" />
+
             <Button
                 Grid.Row="3"
                 Grid.Column="0"
                 Grid.ColumnSpan="2"
-                Margin="0,3,0,0"
+                Height="36"
                 Command="{Binding ToggleScriptCommand}"
                 IsEnabled="{Binding ToggleScriptEnabled, UpdateSourceTrigger=PropertyChanged}">
                 <Button.Style>
-                    <Style BasedOn="{StaticResource MaterialDesignRaisedButton}" TargetType="Button">
+                    <Style BasedOn="{StaticResource ArtixPrimaryButton}" TargetType="Button">
                         <Setter Property="Content" Value="Start Script" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding ScriptManager.ScriptRunning, UpdateSourceTrigger=PropertyChanged}" Value="True">
                                 <Setter Property="Content" Value="Stop Script" />
+                                <Setter Property="Background" Value="{StaticResource ArtixCrimsonBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource ArtixOnCrimsonBrush}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Button.Style>
             </Button>
         </Grid>
+
+        <!--  Script Logs  -->
         <ContentPresenter
             Grid.Row="2"
-            Margin="0,3"
+            Margin="12,0,12,8"
             Content="{Binding ScriptLogs}" />
+
+        <!--  Footer Issue Link  -->
         <Button
             Grid.Row="3"
-            Margin="0,3,0,0"
+            Height="28"
+            Margin="12,0,12,10"
             Command="{Binding OpenBrowserFormCommand}"
-            Content="Report Issues to @Tato2/@bogalj" />
+            Content="Report Script Issues"
+            FontSize="11.5"
+            Style="{StaticResource ArtixToolbarButton}" />
     </Grid>
 </UserControl>

@@ -10,78 +10,82 @@
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     xmlns:wpf="clr-namespace:Skua.WPF"
     d:DataContext="{d:DesignInstance vms:PacketInterceptorViewModel}"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="500"
+    d:DesignWidth="820"
     mc:Ignorable="d">
-    <Grid Margin="6">
+    <Border Padding="12" Background="{StaticResource ArtixCanvasBrush}">
+        <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*" />
-            <ColumnDefinition />
+            <ColumnDefinition Width="2.1*" />
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
-            <RowDefinition />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+
+        <!--  Server & Connect Row  -->
         <Grid
             Grid.Row="0"
             Grid.Column="0"
-            Height="auto"
-            Margin="0,0,3,3">
+            Margin="0,0,8,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition />
-                <ColumnDefinition Width="auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition />
-            </Grid.RowDefinitions>
             <ComboBox
                 Grid.Column="0"
                 materialDesign:HintAssist.Hint="Server"
                 ItemsSource="{Binding ServerList}"
-                SelectedItem="{Binding SelectedServer}"
-                Style="{StaticResource MaterialDesignFilledComboBox}" />
+                SelectedItem="{Binding SelectedServer}" />
             <Button
                 x:Name="Test"
                 Grid.Column="1"
-                Width="110"
-                Height="auto"
-                Margin="6,0,0,0"
-                Command="{Binding ConnectInterceptorCommand}"
-                DockPanel.Dock="Right">
+                Width="116"
+                Margin="8,0,0,0"
+                Command="{Binding ConnectInterceptorCommand}">
                 <Button.Style>
-                    <Style BasedOn="{StaticResource MaterialDesignRaisedButton}" TargetType="Button">
+                    <Style BasedOn="{StaticResource ArtixPrimaryButton}" TargetType="Button">
                         <Setter Property="Content" Value="Connect" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Running, UpdateSourceTrigger=PropertyChanged}" Value="True">
                                 <Setter Property="Content" Value="Disconnect" />
+                                <Setter Property="Background" Value="{StaticResource ArtixCrimsonBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource ArtixOnCrimsonBrush}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Button.Style>
             </Button>
         </Grid>
+
+        <!--  Filter Search  -->
         <TextBox
             x:Name="FilterSearchBox"
             Grid.Row="0"
             Grid.Column="1"
-            Margin="3,0,0,3"
-            materialDesign:HintAssist.Hint="Search filters"
+            Margin="0,0,0,8"
+            Style="{StaticResource ArtixSearchTextBox}"
+            Tag="Search filters..."
             TextChanged="FilterSearchBox_TextChanged" />
+
+        <!--  Packet Search  -->
         <TextBox
             x:Name="SearchBox"
             Grid.Row="1"
             Grid.Column="0"
-            Margin="0,0,3,3"
-            materialDesign:HintAssist.Hint="Search packets..."
-            Style="{StaticResource MaterialDesignOutlinedTextBox}"
+            Margin="0,0,8,8"
+            Style="{StaticResource ArtixSearchTextBox}"
+            Tag="Search packets..."
             TextChanged="TextBox_TextChanged" />
+
+        <!--  Packet Filters Sidebar  -->
         <ScrollViewer
             Grid.Row="1"
             Grid.RowSpan="3"
             Grid.Column="1"
-            Margin="3,0,0,0"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding PacketFilters}">
@@ -96,85 +100,75 @@
                             HorizontalAlignment="Stretch"
                             Content="{Binding Content}"
                             IsChecked="{Binding IsChecked}"
-                            Style="{StaticResource MaterialDesignFilterChipPrimaryOutlineCheckBox}" />
+                            Style="{StaticResource ArtixOptionSwitchCheckBox}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <Grid Grid.Row="2" Grid.Column="0" Margin="0,3,3,3">
+
+        <!--  Logging Toggle + Direction Legend + Clear  -->
+        <Grid Grid.Row="2" Grid.Column="0" Margin="0,0,8,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto" />
-                <ColumnDefinition />
-                <ColumnDefinition Width="auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+
             <CheckBox
-                Margin="3,0"
+                Grid.Column="0"
+                VerticalAlignment="Center"
                 Content="Log Packets"
                 IsChecked="{Binding IsLogging}"
-                Style="{StaticResource MaterialDesignFilterChipPrimaryOutlineCheckBox}" />
+                Style="{StaticResource ArtixToolbarSwitchCheckBox}" />
+
             <StackPanel
                 Grid.Column="1"
                 HorizontalAlignment="Center"
+                VerticalAlignment="Center"
                 Orientation="Horizontal">
                 <Border
-                    Height="30"
-                    BorderBrush="{DynamicResource PrimaryHueMidBrush}"
-                    BorderThickness="2,2,1,2"
-                    CornerRadius="4 0 0 4">
-                    <Border.Background>
-                        <SolidColorBrush Opacity="0.2" Color="Yellow" />
-                    </Border.Background>
-                    <TextBlock
-                        Width="70"
-                        Margin="3,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Text="Outbound"
-                        TextAlignment="Center" />
+                    Margin="0,0,6,0"
+                    Padding="8,3"
+                    Background="#28D9A74A"
+                    BorderBrush="#66D9A74A"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ArtixGoldTextBrush}" Text="Outbound" />
                 </Border>
                 <Border
-                    Height="30"
-                    BorderBrush="{DynamicResource PrimaryHueMidBrush}"
-                    BorderThickness="1,2,1,2"
-                    CornerRadius="0">
-                    <Border.Background>
-                        <SolidColorBrush Opacity="0.2" Color="Blue" />
-                    </Border.Background>
-                    <TextBlock
-                        Width="70"
-                        Margin="3,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Text="Inbound"
-                        TextAlignment="Center" />
+                    Margin="0,0,6,0"
+                    Padding="8,3"
+                    Background="#285B9BD5"
+                    BorderBrush="#665B9BD5"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#FF8CC2F2" Text="Inbound" />
                 </Border>
                 <Border
-                    Height="30"
-                    BorderBrush="{DynamicResource PrimaryHueMidBrush}"
-                    BorderThickness="1,2,2,2"
-                    CornerRadius="0 4 4 0">
-                    <Border.Background>
-                        <SolidColorBrush Opacity="0.2" Color="Red" />
-                    </Border.Background>
-                    <TextBlock
-                        Width="70"
-                        Margin="3,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Text="Blocked"
-                        TextAlignment="Center" />
+                    Padding="8,3"
+                    Background="#28C93338"
+                    BorderBrush="#66C93338"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#FFFF9CA0" Text="Blocked" />
                 </Border>
             </StackPanel>
+
             <Button
                 Grid.Column="2"
+                Height="26"
                 Command="{Binding ClearPacketsCommand}"
                 Content="Clear"
-                Style="{StaticResource MaterialDesignPaperButton}" />
+                Style="{StaticResource ArtixToolbarButton}" />
         </Grid>
+
+        <!--  Packet Stream List  -->
         <ListBox
             Grid.Row="3"
             Grid.Column="0"
-            Margin="0,3,3,0"
+            Margin="0,0,8,0"
+            FontFamily="{StaticResource ArtixMonoFont}"
+            FontSize="12"
             ItemsSource="{Binding Packets, UpdateSourceTrigger=PropertyChanged}"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -186,31 +180,21 @@
             <ListBox.ItemContainerStyle>
                 <Style BasedOn="{StaticResource MaterialDesignListBoxItem}" TargetType="ListBoxItem">
                     <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Padding" Value="8,4" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Outbound}" Value="True">
-                            <Setter Property="Background">
-                                <Setter.Value>
-                                    <SolidColorBrush Opacity="0.2" Color="Yellow" />
-                                </Setter.Value>
-                            </Setter>
+                            <Setter Property="Background" Value="#24D9A74A" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Outbound}" Value="False">
-                            <Setter Property="Background">
-                                <Setter.Value>
-                                    <SolidColorBrush Opacity="0.2" Color="Blue" />
-                                </Setter.Value>
-                            </Setter>
+                            <Setter Property="Background" Value="#245B9BD5" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Outbound}" Value="{x:Null}">
-                            <Setter Property="Background">
-                                <Setter.Value>
-                                    <SolidColorBrush Opacity="0.2" Color="Red" />
-                                </Setter.Value>
-                            </Setter>
+                            <Setter Property="Background" Value="#28C93338" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </ListBox.ItemContainerStyle>
         </ListBox>
-    </Grid>
+        </Grid>
+    </Border>
 </UserControl>

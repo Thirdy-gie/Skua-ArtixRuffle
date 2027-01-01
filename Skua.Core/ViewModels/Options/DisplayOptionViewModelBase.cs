@@ -61,6 +61,8 @@ public partial class DisplayOptionItemViewModelBase : ObservableObject
     public string Content { get; }
     public string Description { get; }
     public string Tag { get; }
+    public string Category { get; set; } = "General";
+    public int CategoryOrder { get; set; }
     public string? SuffixText { get; set; }
 
     [ObservableProperty]
