@@ -164,7 +164,8 @@ public class RuffleFlashUtil : IFlashUtil
         if (Directory.Exists(versionsDir))
         {
             string? bestVersionExe = Directory.GetDirectories(versionsDir)
-                .OrderByDescending(d => Path.GetFileName(d), StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(d => Version.TryParse(Path.GetFileName(d), out Version? parsed) ? parsed : new Version(0, 0))
+                .ThenByDescending(d => Path.GetFileName(d), StringComparer.OrdinalIgnoreCase)
                 .Select(d => Path.Combine(d, "Artix Games Launcher.exe"))
                 .FirstOrDefault(File.Exists);
             if (bestVersionExe is not null)

@@ -70,13 +70,58 @@ public partial class CoreBotsViewModel : BotControlViewModelBase
             if (tab.Content is IManageCBOptions cbo)
                 cbo.Save(bob);
         }
-        File.WriteAllText(ClientFileSources.SkuaOptionsDIR + $@"\CBO_Storage({_player.Username}).txt", bob.ToString());
+
+        string newContent = bob.ToString();
+        string path = Path.Combine(ClientFileSources.SkuaOptionsDIR, $"CBO_Storage({_player.Username}).txt");
+
+        // Never let silent auto-save on window close wipe an existing configured class profile with empty slots.
+        if (!showDialog && File.Exists(path))
+        {
+            Dictionary<string, string> existing = ReadValues(File.ReadAllLines(path));
+            Dictionary<string, string> incoming = ReadValues(newContent.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));
+            bool hadClasses = HasConfiguredClass(existing);
+            bool hasClassesNow = HasConfiguredClass(incoming);
+            if (hadClasses && !hasClassesNow)
+                return;
+        }
+
+        Directory.CreateDirectory(ClientFileSources.SkuaOptionsDIR);
+        if (File.Exists(path))
+        {
+            try
+            {
+                Dictionary<string, string> existing = ReadValues(File.ReadAllLines(path));
+                if (HasConfiguredClass(existing))
+                    File.Copy(path, path + ".bak", overwrite: true);
+            }
+            catch { }
+        }
+
+        string tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(tempPath, newContent);
+            File.Move(tempPath, path, overwrite: true);
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+        }
+
         _loadedPlayer = _player.Username;
         if (showDialog)
         {
             _dialogService.ShowMessageBox($@"Saved to \options\CBO_Storage({_player.Username}).txt", "Save Successful!");
         }
-        _readValues[_player.Username] = ReadValues(File.ReadAllLines(ClientFileSources.SkuaOptionsDIR + $@"\CBO_Storage({_player.Username}).txt"));
+        _readValues[_player.Username] = ReadValues(File.ReadAllLines(path));
+    }
+
+    private static bool HasConfiguredClass(Dictionary<string, string> dict)
+    {
+        return (!string.IsNullOrWhiteSpace(dict.GetValueOrDefault("SoloClassSelect")))
+            || (!string.IsNullOrWhiteSpace(dict.GetValueOrDefault("FarmClassSelect")))
+            || (!string.IsNullOrWhiteSpace(dict.GetValueOrDefault("DodgeClassSelect")))
+            || (!string.IsNullOrWhiteSpace(dict.GetValueOrDefault("BossClassSelect")));
     }
 
     [RelayCommand]

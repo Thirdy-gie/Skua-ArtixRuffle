@@ -53,6 +53,7 @@ public class HotKeyService : IHotKeyService, IDisposable
     private Thread? _hookThread;
     private uint _hookThreadId;
     private IntPtr _hookHandle = IntPtr.Zero;
+    private bool _mainWindowHooked;
     private bool _disposed;
 
     public HotKeyService(
@@ -136,6 +137,15 @@ public class HotKeyService : IHotKeyService, IDisposable
         _hookBindings = parsedHookBindings.ToArray();
 
         bool hookActive = EnsureHookThreadRunning();
+        if (Application.Current?.MainWindow is { } mainWindow && !_mainWindowHooked)
+        {
+            _mainWindowHooked = true;
+            mainWindow.Activated += (_, _) =>
+            {
+                if (!_disposed && _hookHandle == IntPtr.Zero)
+                    EnsureHookThreadRunning();
+            };
+        }
         if (!hookActive && Application.Current?.MainWindow != null)
         {
             foreach (KeyBinding kb in fallbackWpfBindings)

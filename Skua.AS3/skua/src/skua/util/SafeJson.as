@@ -113,6 +113,9 @@ public class SafeJson {
             }
             return fallbackStringify(evPlain, depth + 1);
         }
+        if (val is Class) {
+            return stringifyClass(val as Class);
+        }
         var oParts:Array = [];
         for (var key:String in val) {
             var v:* = val[key];

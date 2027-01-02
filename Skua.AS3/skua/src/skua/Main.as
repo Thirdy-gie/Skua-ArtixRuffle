@@ -398,6 +398,9 @@ public class Main extends MovieClip {
     public static function _getObjectA(root:*, parts:Array):* {
         var obj:* = root;
         for (var i:int = 0; i < parts.length; i++) {
+            if (obj == null) {
+                return null;
+            }
             obj = obj[parts[i]];
         }
         return obj;

@@ -107,8 +107,12 @@ public partial class GetScriptsService : ObservableObject, IGetScriptsService
             await ValidatedHttpExtensions.GetAsync(HttpClients.GitHubRaw, info.DownloadUrl);
 
         byte[] scriptBytes = await response.Content.ReadAsByteArrayAsync();
-        await File.WriteAllBytesAsync(info.LocalFile, scriptBytes);
+        if (scriptBytes.Length == 0)
+            throw new InvalidDataException($"Downloaded empty script for {info.Name}.");
+
+        await WriteBytesAtomicallyAsync(info.LocalFile, scriptBytes);
         info.InvalidateLocalHash();
+        ClearCachedScriptsDirectory();
     }
 
     public async Task<int> DownloadAllWhereAsync(Func<ScriptInfo, bool> pred)
@@ -128,14 +132,63 @@ public partial class GetScriptsService : ObservableObject, IGetScriptsService
         return toUpdate.Count;
     }
 
+    private static async Task WriteBytesAtomicallyAsync(string targetPath, byte[] bytes)
+    {
+        string tempPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await File.WriteAllBytesAsync(tempPath, bytes);
+            File.Move(tempPath, targetPath, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+            catch { }
+        }
+    }
+
+    private static async Task WriteTextAtomicallyAsync(string targetPath, string content)
+    {
+        string? directory = Path.GetDirectoryName(targetPath);
+        if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
+            Directory.CreateDirectory(directory);
+
+        string tempPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await File.WriteAllTextAsync(tempPath, content);
+            File.Move(tempPath, targetPath, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+            catch { }
+        }
+    }
+
     private static void ClearCachedScriptsDirectory()
     {
         string path = Path.Combine(ClientFileSources.SkuaScriptsDIR, "Cached-Scripts");
+        if (!Directory.Exists(path))
+            return;
 
+        // Delete cached DLLs file-by-file so one locked handle never blocks clearing the rest.
         try
         {
-            if (Directory.Exists(path))
-                Directory.Delete(path, true);
+            foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories))
+            {
+                try { File.Delete(file); } catch { }
+            }
+            if (!Directory.EnumerateFileSystemEntries(path).Any())
+                Directory.Delete(path, false);
         }
         catch { }
     }
@@ -182,7 +235,10 @@ public partial class GetScriptsService : ObservableObject, IGetScriptsService
             string content =
                 await ValidatedHttpExtensions.GetStringAsync(HttpClients.GitHubRaw, _skillsSetsRawUrl);
 
-            await File.WriteAllTextAsync(ClientFileSources.SkuaAdvancedSkillsFile, content);
+            if (string.IsNullOrWhiteSpace(content))
+                return false;
+
+            await WriteTextAtomicallyAsync(ClientFileSources.SkuaAdvancedSkillsFile, content);
             return true;
         }
         catch
@@ -198,7 +254,10 @@ public partial class GetScriptsService : ObservableObject, IGetScriptsService
             string content =
                 await ValidatedHttpExtensions.GetStringAsync(HttpClients.GitHubRaw, _questDataRawUrl);
 
-            await File.WriteAllTextAsync(ClientFileSources.SkuaQuestsFile, content);
+            if (string.IsNullOrWhiteSpace(content))
+                return false;
+
+            await WriteTextAtomicallyAsync(ClientFileSources.SkuaQuestsFile, content);
             return true;
         }
         catch
@@ -235,7 +294,10 @@ public partial class GetScriptsService : ObservableObject, IGetScriptsService
             string content =
                 await ValidatedHttpExtensions.GetStringAsync(HttpClients.GitHubRaw, _junkItemsRawUrl);
 
-            await File.WriteAllTextAsync(ClientFileSources.SkuaJunkItemsFile, content);
+            if (string.IsNullOrWhiteSpace(content))
+                return false;
+
+            await WriteTextAtomicallyAsync(ClientFileSources.SkuaJunkItemsFile, content);
             return true;
         }
         catch
