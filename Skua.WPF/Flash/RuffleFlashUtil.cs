@@ -105,6 +105,7 @@ public class RuffleFlashUtil : IFlashUtil
     private int _nextCallId;
     private int _visualsRestoredForSession;
     private volatile bool _allowLagKiller;
+    private double _bridgeLatencyMs;
     private bool _disposed;
 
     public const string AllowLagKillerSettingKey = "RuffleAllowLagKiller";
@@ -152,6 +153,8 @@ public class RuffleFlashUtil : IFlashUtil
         get => AllowLagKiller;
         set => AllowLagKiller = value;
     }
+
+    public double BridgeLatencyMs => Volatile.Read(ref _bridgeLatencyMs);
 
     public static string? ResolveEnginePath()
     {
@@ -609,6 +612,7 @@ public class RuffleFlashUtil : IFlashUtil
         int id = Interlocked.Increment(ref _nextCallId);
         TaskCompletionSource<JObject> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = tcs;
+        long startTimestamp = Stopwatch.GetTimestamp();
 
         try
         {
@@ -639,6 +643,10 @@ public class RuffleFlashUtil : IFlashUtil
 
             Task<JObject> waitTask = tcs.Task.WaitAsync(CallTimeout, ct);
             JObject resp = waitTask.GetAwaiter().GetResult();
+
+            double elapsedMs = (Stopwatch.GetTimestamp() - startTimestamp) * 1000.0 / Stopwatch.Frequency;
+            double prev = Volatile.Read(ref _bridgeLatencyMs);
+            Volatile.Write(ref _bridgeLatencyMs, prev <= 0 ? elapsedMs : (prev * 0.8) + (elapsedMs * 0.2));
 
             if (resp["ok"]?.Value<bool>() == false)
             {

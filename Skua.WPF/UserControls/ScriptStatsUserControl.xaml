@@ -8,9 +8,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vms="clr-namespace:Skua.Core.ViewModels;assembly=Skua.Core"
     d:DataContext="{d:DesignInstance vms:ScriptStatsViewModel}"
-    d:DesignHeight="300"
-    mc:Ignorable="d" Width="330">
-    <Grid Grid.IsSharedSizeScope="True">
+    d:DesignHeight="320"
+    mc:Ignorable="d" Width="370">
+    <Grid Margin="10,8" Grid.IsSharedSizeScope="True">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
@@ -25,54 +25,75 @@
             <RowDefinition Height="auto" />
             <RowDefinition Height="auto" />
             <RowDefinition Height="auto" />
+            <RowDefinition Height="auto" />
         </Grid.RowDefinitions>
         <Button
-            Grid.Row="7"
-            Margin="1,3,2,0"
+            Grid.Row="9"
+            Margin="1,8,4,0"
             Command="{Binding ResetStatsCommand}"
-            Content="Reset" />
+            Content="Reset"
+            Style="{StaticResource ArtixSecondaryButton}" />
         <Button
-            Grid.Row="7"
+            Grid.Row="9"
             Grid.Column="1"
-            Margin="2,3,1,0"
+            Margin="4,8,1,0"
             Command="{Binding GetSpaceCommand}"
-            Content="Get Space" />
+            Content="Refresh Space"
+            Style="{StaticResource ArtixPrimaryButton}" />
         <local:StatItemUserControl
             Grid.Column="1"
             Grid.Row="0"
             Icon="Backpack"
-            Label="Inventory Free"
+            Label="Inv Free:"
             Value="{Binding ScriptStats.InventoryFreeSpace}"/>
         <local:StatItemUserControl
             Grid.Column="1"
             Grid.Row="1"
             Icon="None"
-            Label="Inventory Used"
+            Label="Inv Used:"
             Value="{Binding ScriptStats.InventoryFilledSpace}"/>
         <local:StatItemUserControl
             Grid.Column="1"
             Grid.Row="2"
             Icon="None"
-            Label="Inventory Max"
+            Label="Inv Max:"
             Value="{Binding ScriptStats.InventorySpace}"/>
         <local:StatItemUserControl
             Grid.Column="1"
-            Grid.Row="4"
+            Grid.Row="3"
             Icon="Bank"
-            Label="Bank Free"
+            Label="Bank Free:"
             Value="{Binding ScriptStats.BankFreeSpace}"/>
+        <local:StatItemUserControl
+            Grid.Column="1"
+            Grid.Row="4"
+            Icon="None"
+            Label="Bank Used:"
+            Value="{Binding ScriptStats.BankFilledSpace}"/>
         <local:StatItemUserControl
             Grid.Column="1"
             Grid.Row="5"
             Icon="None"
-            Label="Bank Used"
-            Value="{Binding ScriptStats.BankFilledSpace}"/>
+            Label="Bank Max:"
+            Value="{Binding ScriptStats.BankSpace}"/>
         <local:StatItemUserControl
             Grid.Column="1"
             Grid.Row="6"
-            Icon="None"
-            Label="Bank Max"
-            Value="{Binding ScriptStats.BankSpace}"/>
+            Icon="Speedometer"
+            Label="Kills/Min:"
+            Value="{Binding ScriptStats.KillsPerMin}"/>
+        <local:StatItemUserControl
+            Grid.Column="1"
+            Grid.Row="7"
+            Icon="Flash"
+            Label="Drops/Min:"
+            Value="{Binding ScriptStats.DropsPerMin}"/>
+        <local:StatItemUserControl
+            Grid.Column="1"
+            Grid.Row="8"
+            Icon="LanConnect"
+            Label="Bridge RTT:"
+            Value="{Binding ScriptStats.BridgeLatency}"/>
         <local:StatItemUserControl
             Grid.Row="0"
             Grid.Column="0"
@@ -100,17 +121,23 @@
         <local:StatItemUserControl
             Grid.Row="4"
             Grid.Column="0"
+            Icon="ChartLine"
+            Label="Quests/Hr:"
+            Value="{Binding ScriptStats.QuestsPerHour}" />
+        <local:StatItemUserControl
+            Grid.Row="5"
+            Grid.Column="0"
             Icon="Backpack"
             Label="Pickups:"
             Value="{Binding ScriptStats.Drops}" />
         <local:StatItemUserControl
-            Grid.Row="5"
+            Grid.Row="6"
             Grid.Column="0"
             Icon="Reload"
             Label="Re-logins:"
             Value="{Binding ScriptStats.Relogins}" />
         <local:StatItemUserControl
-            Grid.Row="6"
+            Grid.Row="7"
             Grid.Column="0"
             Icon="Hourglass"
             Label="Time:"

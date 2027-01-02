@@ -4,6 +4,7 @@ using Skua.Core.Interfaces;
 using Skua.Core.Messaging;
 using Skua.Core.Models;
 using Skua.Core.Models.Items;
+using System.Diagnostics;
 
 namespace Skua.Core.Scripts;
 
@@ -122,7 +123,8 @@ public class ScriptWait : IScriptWait
 
     public bool ForCellChange(string name)
     {
-        return ForTrue(() => !Player.Playing || Player.Cell == name, OverrideTimeout ? MapActionTimeout : WAIT_SLEEP / 4);
+        int timeoutMs = (OverrideTimeout ? MapActionTimeout : Math.Max(15, WAIT_SLEEP / 4)) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || Player.Cell == name, timeoutMs, 35);
     }
 
     public bool ForPickup(string name, int timeout = 10)
@@ -157,42 +159,50 @@ public class ScriptWait : IScriptWait
 
     public bool ForItemEquip(int id, int timeout = 10)
     {
-        return ForTrue(() => !Player.Playing || (Inventory.TryGetItem(id, out InventoryItem? i) && i!.Equipped), OverrideTimeout ? ItemActionTimeout : timeout);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || (Inventory.TryGetItem(id, out InventoryItem? i) && i!.Equipped), timeoutMs, 40);
     }
 
     public bool ForItemEquip(string name, int timeout = 10)
     {
-        return ForTrue(() => !Player.Playing || !Inventory.TryGetItem(name, out InventoryItem? i) || i!.Equipped, OverrideTimeout ? ItemActionTimeout : timeout);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || !Inventory.TryGetItem(name, out InventoryItem? i) || i!.Equipped, timeoutMs, 40);
     }
 
     public bool ForBankToInventory(string name, int timeout = 14)
     {
-        return ForTrue(() => !Player.Playing || Inventory.Contains(name), OverrideTimeout ? ItemActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || Inventory.Contains(name), timeoutMs, 40);
     }
 
     public bool ForBankToInventory(int id, int timeout = 14)
     {
-        return ForTrue(() => !Player.Playing || Inventory.Contains(id), OverrideTimeout ? ItemActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || Inventory.Contains(id), timeoutMs, 40);
     }
 
     public bool ForBankToHouseInventory(string name, int timeout = 14)
     {
-        return ForTrue(() => !Player.Playing || House.Contains(name), OverrideTimeout ? ItemActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || House.Contains(name), timeoutMs, 40);
     }
 
     public bool ForBankToHouseInventory(int id, int timeout = 14)
     {
-        return ForTrue(() => !Player.Playing || House.Contains(id), OverrideTimeout ? ItemActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || House.Contains(id), timeoutMs, 40);
     }
 
     public bool ForInventoryToBank(string name, int timeout = 14)
     {
-        return ForTrue(() => !Player.Playing || !Inventory.Contains(name), OverrideTimeout ? ItemActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || !Inventory.Contains(name), timeoutMs, 40);
     }
 
     public bool ForInventoryToBank(int id, int timeout = 14)
     {
-        return ForTrue(() => !Player.Playing || !Inventory.Contains(id), OverrideTimeout ? ItemActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? ItemActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || !Inventory.Contains(id), timeoutMs, 40);
     }
 
     public bool ForHouseInventoryToBank(string name, int timeout = 14)
@@ -212,12 +222,14 @@ public class ScriptWait : IScriptWait
 
     public bool ForQuestAccept(int id, int timeout = 14)
     {
-        return ForTrue(() => !Player.Playing || Quests.IsInProgress(id), OverrideTimeout ? QuestActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? QuestActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || Quests.IsInProgress(id), timeoutMs, 40);
     }
 
     public bool ForQuestComplete(int id, int timeout = 10)
     {
-        return ForTrue(() => !Player.Playing || !Quests.IsInProgress(id), OverrideTimeout ? QuestActionTimeout : timeout, WAIT_SLEEP / 2);
+        int timeoutMs = (OverrideTimeout ? QuestActionTimeout : timeout) * WAIT_SLEEP;
+        return ForTrueTimed(() => !Player.Playing || !Quests.IsInProgress(id), timeoutMs, 40);
     }
 
     public bool ForQuestLoad(int id, int timeout = 20)
@@ -322,11 +334,27 @@ public class ScriptWait : IScriptWait
         return IsActionAvailable(lockedActions[action]);
     }
 
+    private bool ForTrueTimed(Func<bool> predicate, int timeoutMs, int pollMs)
+    {
+        if (predicate())
+            return true;
+        Stopwatch sw = Stopwatch.StartNew();
+        while (!Manager.ShouldExit)
+        {
+            if (timeoutMs > 0 && sw.ElapsedMilliseconds >= timeoutMs)
+                return false;
+            Thread.Sleep(pollMs);
+            if (predicate())
+                return true;
+        }
+        return true;
+    }
+
     public bool IsActionAvailable(string action)
     {
         if (!Player.Playing)
             return false;
-        long time = new DateTimeOffset(DateTime.Now).ToUnixTimeMilliseconds();
+        long time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         try
         {
             GameActionLock locked = JsonConvert.DeserializeObject<GameActionLock>(Flash.GetGameObject($"world.lock.{action}")!);

@@ -98,7 +98,8 @@ public class ScriptKill : IScriptKill
         Wait.ForMonsterSpawn(name);
         if (Combat.Attack(name))
         {
-            Thread.Sleep(Options.ActionDelay);
+            // Adaptive target-lock settle (~25-50ms) instead of sleeping a full ActionDelay on fast/1-shot mobs.
+            Wait.ForTrue(() => _player.HasTarget || !Monsters.Exists(name), 12, 25);
             if (token is null)
             {
                 Wait.ForMonsterDeath();
@@ -113,7 +114,7 @@ public class ScriptKill : IScriptKill
         Wait.ForMonsterSpawn(id);
         if (Combat.Attack(id))
         {
-            Thread.Sleep(Options.ActionDelay);
+            Wait.ForTrue(() => _player.HasTarget || !Monsters.Exists(id), 12, 25);
             if (token is null)
             {
                 Wait.ForMonsterDeath();

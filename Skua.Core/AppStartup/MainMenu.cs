@@ -44,7 +44,7 @@ internal class MainMenu
                 new("Logger"),
                 new("Interceptor")
             }),
-            new("Bank", new RelayCommand(Ioc.Default.GetRequiredService<IScriptBank>().Open)),
+            new("Bank", new RelayCommand(() => _ = Task.Run(Ioc.Default.GetRequiredService<IScriptBank>().Open))),
             new("Logs")
         };
 

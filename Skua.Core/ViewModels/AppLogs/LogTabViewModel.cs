@@ -11,6 +11,8 @@ namespace Skua.Core.ViewModels;
 
 public partial class LogTabViewModel : ObservableRecipient
 {
+    private const int MaxLogEntries = 5000;
+
     public LogTabViewModel(string title, ILogService logService, IDispatcherService dispatcherService, LogType logType)
     {
         Messenger.Register<LogTabViewModel, AddLogMessage>(this, AddLog);
@@ -24,9 +26,37 @@ public partial class LogTabViewModel : ObservableRecipient
     private readonly ILogService _logService;
     private readonly IDispatcherService _dispatcherService;
     private readonly LogType _logType;
+    private readonly List<string> _allLogs = new();
 
     public string Title { get; }
     public RangedObservableCollection<string> Logs { get; } = new();
+
+    [ObservableProperty]
+    private string _filterText = string.Empty;
+
+    partial void OnFilterTextChanged(string value)
+    {
+        RebuildFilteredLogs();
+    }
+
+    private void RebuildFilteredLogs()
+    {
+        string filter = FilterText?.Trim() ?? string.Empty;
+        Logs.Clear();
+        if (string.IsNullOrEmpty(filter))
+        {
+            Logs.AddRange(_allLogs);
+            return;
+        }
+
+        List<string> matched = new();
+        foreach (string line in _allLogs)
+        {
+            if (line.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                matched.Add(line);
+        }
+        Logs.AddRange(matched);
+    }
 
     [RelayCommand]
     private void SaveLog()
@@ -38,6 +68,7 @@ public partial class LogTabViewModel : ObservableRecipient
     private void ClearLog()
     {
         _logService.ClearLog(_logType);
+        _allLogs.Clear();
         Logs.Clear();
     }
 
@@ -52,9 +83,20 @@ public partial class LogTabViewModel : ObservableRecipient
         if (message.LogType != recipient._logType)
             return;
 
-        _dispatcherService.Invoke(() =>
+        // Non-blocking UI dispatch prevents Bot.Log calls from stalling the script thread.
+        _dispatcherService.InvokeAsync(() =>
         {
-            recipient.Logs.Add(message.Text);
+            if (recipient._allLogs.Count >= MaxLogEntries)
+                recipient._allLogs.RemoveAt(0);
+            recipient._allLogs.Add(message.Text);
+
+            string filter = recipient.FilterText?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(filter) || message.Text.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            {
+                if (recipient.Logs.Count >= MaxLogEntries)
+                    recipient.Logs.RemoveAt(0);
+                recipient.Logs.Add(message.Text);
+            }
         });
     }
 

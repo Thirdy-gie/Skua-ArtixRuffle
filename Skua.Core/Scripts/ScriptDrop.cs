@@ -52,8 +52,19 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
     private IScriptInventory Inventory => _lazyInventory.Value;
 
     private readonly PeriodicTimer _timerDrops;
+    private readonly SemaphoreSlim _dropSignal = new(0, 1);
     private Task? _taskDrops;
     private CancellationTokenSource? _ctsDrops;
+
+    private void SignalDropActivity()
+    {
+        try
+        {
+            if (_dropSignal.CurrentCount == 0)
+                _dropSignal.Release();
+        }
+        catch { }
+    }
 
     [ObservableProperty]
     private int _interval;
@@ -110,23 +121,39 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
         PickupAll(skipWait, CancellationToken.None);
     }
 
-    // The token lets the drop loop stop between pickups and stop waiting for one, instead of finishing the whole pass.
+    // Batch-send all present whitelisted drop packets first, then wait once — avoids serial round-trips and skips absent items.
     private void Pickup(string[] names, CancellationToken token)
     {
+        List<string> sent = new();
         foreach (string name in names)
         {
             token.ThrowIfCancellationRequested();
+            if (!((IScriptDrop)this).Exists(name))
+                continue;
             Pickup(name);
+            sent.Add(name);
+        }
+        foreach (string name in sent)
+        {
+            token.ThrowIfCancellationRequested();
             WaitForPickup(() => !((IScriptDrop)this).Exists(name), token);
         }
     }
 
     private void Pickup(int[] ids, CancellationToken token)
     {
+        List<int> sent = new();
         foreach (int id in ids)
         {
             token.ThrowIfCancellationRequested();
+            if (!((IScriptDrop)this).Exists(id))
+                continue;
             Pickup(id);
+            sent.Add(id);
+        }
+        foreach (int id in sent)
+        {
+            token.ThrowIfCancellationRequested();
             WaitForPickup(() => !((IScriptDrop)this).Exists(id), token);
         }
     }
@@ -252,6 +279,7 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
         _toPickup.AddRange(names.Except(_toPickup.Items));
         OnPropertyChanged(nameof(ToPickup));
         Broadcast(null, ToPickup, nameof(ToPickup));
+        SignalDropActivity();
     }
 
     public void Add(params int[] ids)
@@ -259,6 +287,7 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
         _toPickupIDs.AddRange(ids.Except(_toPickupIDs.Items));
         OnPropertyChanged(nameof(ToPickupIDs));
         Broadcast(null, ToPickupIDs, nameof(ToPickupIDs));
+        SignalDropActivity();
     }
 
     public void Clear()
@@ -291,13 +320,16 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
         {
             try
             {
-                if (!await timer.WaitForNextTickAsync(token))
-                    break;
+                // Wake immediately on new drops (<50ms) or on a 1s fallback safety tick.
+                await _dropSignal.WaitAsync(1000, token);
                 if (!Player.Playing)
                     continue;
 
                 if (Interval > 0)
                     await Task.Delay(Interval, token);
+
+                if (_currentDropInfos.Count == 0)
+                    continue;
 
                 if (Options.AcceptAllDrops)
                 {
@@ -375,6 +407,7 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
         recipient._currentDropInfos.Clear();
         recipient.OnPropertyChanged(nameof(recipient.CurrentDropInfos));
         recipient.OnPropertyChanged(nameof(recipient.CurrentDrops));
+        recipient.SignalDropActivity();
     }
 
     private void DropPickedUp(ScriptDrop recipient, ItemPickedUpMessage message)
@@ -383,6 +416,7 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
             return;
         recipient.OnPropertyChanged(nameof(recipient.CurrentDropInfos));
         recipient.OnPropertyChanged(nameof(recipient.CurrentDrops));
+        recipient.SignalDropActivity();
     }
 
     private void AddDrop(ScriptDrop recipient, ItemDroppedMessage message)
@@ -396,6 +430,7 @@ public partial class ScriptDrop : ObservableRecipient, IScriptDrop, IAsyncDispos
             recipient._currentDropInfos.Find(i => i.Equals(message.Item))!.Quantity += message.Item.Quantity;
         recipient.OnPropertyChanged(nameof(recipient.CurrentDropInfos));
         recipient.OnPropertyChanged(nameof(recipient.CurrentDrops));
+        recipient.SignalDropActivity();
     }
 
     private async void ScriptStopped(ScriptDrop recipient, ScriptStoppedMessage message)

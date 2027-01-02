@@ -145,9 +145,17 @@ public class ScriptHunt : IScriptHunt
                 cells = new(cellsSet);
             }
 
+            // Prioritize the player's current cell first to eliminate unnecessary room jumps.
+            string currentCell = Player.Cell;
+            if (cells.Contains(currentCell))
+            {
+                cells.Remove(currentCell);
+                cells.Insert(0, currentCell);
+            }
+
             foreach (string cell in cells.TakeWhile(cell => !(token?.IsCancellationRequested ?? false)))
             {
-                if ((!cells.Contains(Player.Cell) || cell != Player.Cell) && (!token?.IsCancellationRequested ?? true))
+                if (cell != Player.Cell && (!token?.IsCancellationRequested ?? true))
                 {
                     if (Environment.TickCount - _lastHuntTick < Options.HuntDelay)
                         Thread.Sleep(Options.HuntDelay - Environment.TickCount + _lastHuntTick);
@@ -160,14 +168,11 @@ public class ScriptHunt : IScriptHunt
                         break;
                     if (Monsters.Exists(mon) && (!token?.IsCancellationRequested ?? true))
                     {
-                        if (!Combat.Attack(mon))
-                            continue;
-                        Thread.Sleep(Options.ActionDelay);
                         Kill.Monster(mon, token);
                         return;
                     }
                 }
-                Thread.Sleep(200);
+                Thread.Sleep(100);
             }
         }
     }
@@ -181,9 +186,16 @@ public class ScriptHunt : IScriptHunt
             if (cells.Count == 0)
                 cells = Monsters.GetLivingMonsterDataLeafCells(id);
 
+            string currentCell = Player.Cell;
+            if (cells.Contains(currentCell))
+            {
+                cells.Remove(currentCell);
+                cells.Insert(0, currentCell);
+            }
+
             foreach (string cell in cells.TakeWhile(cell => !(token?.IsCancellationRequested ?? false)))
             {
-                if (!cells.Contains(Player.Cell) && (!token?.IsCancellationRequested ?? true))
+                if (cell != Player.Cell && (!token?.IsCancellationRequested ?? true))
                 {
                     if (Environment.TickCount - _lastHuntTick < Options.HuntDelay)
                         Thread.Sleep(Options.HuntDelay - Environment.TickCount + _lastHuntTick);
@@ -194,13 +206,10 @@ public class ScriptHunt : IScriptHunt
                     break;
                 if (Monsters.Exists(id) && (!token?.IsCancellationRequested ?? true))
                 {
-                    if (!Combat.Attack(id))
-                        continue;
-                    Thread.Sleep(Options.ActionDelay);
                     Kill.Monster(id, token);
                     return;
                 }
-                Thread.Sleep(200);
+                Thread.Sleep(100);
             }
         }
     }
@@ -218,14 +227,16 @@ public class ScriptHunt : IScriptHunt
 
         while ((!token?.IsCancellationRequested ?? true) && !Manager.ShouldExit)
         {
-            IOrderedEnumerable<Monster> ordered = Monsters.MapMonsters.OrderBy(x => 0);
+            string currentCell = Player.Cell;
+            IEnumerable<Monster> alive = Monsters.MapMonsters.Where(m => names.Any(n => n == "*" || n.Trim().Equals(m.Name.Trim(), StringComparison.OrdinalIgnoreCase)) && m.Alive);
+            IOrderedEnumerable<Monster> ordered = priority.HasFlag(HuntPriorities.Close)
+                ? alive.OrderBy(x => x.Cell == currentCell ? 0 : 1)
+                : alive.OrderBy(_ => 0);
             if (priority.HasFlag(HuntPriorities.HighHP))
-                ordered = ordered.OrderByDescending(x => x.HP);
+                ordered = ordered.ThenByDescending(x => x.HP);
             else if (priority.HasFlag(HuntPriorities.LowHP))
-                ordered = ordered.OrderBy(x => x.HP);
-            if (priority.HasFlag(HuntPriorities.Close))
-                ordered = ordered.OrderBy(x => x.Cell == Player.Cell ? 0 : 1);
-            List<Monster> targets = ordered.Where(m => names.Any(n => n == "*" || n.Trim().Equals(m.Name.Trim(), StringComparison.OrdinalIgnoreCase)) && m.Alive).ToList();
+                ordered = ordered.ThenBy(x => x.HP);
+            List<Monster> targets = ordered.ToList();
             foreach (Monster target in targets)
             {
                 if (token?.IsCancellationRequested ?? false)
@@ -261,14 +272,16 @@ public class ScriptHunt : IScriptHunt
         }
         while ((!token?.IsCancellationRequested ?? true) && !Manager.ShouldExit)
         {
-            IOrderedEnumerable<Monster> ordered = Monsters.MapMonsters.OrderBy(x => 0);
+            string currentCell = Player.Cell;
+            IEnumerable<Monster> alive = Monsters.MapMonsters.Where(m => m.ID == id && m.Alive);
+            IOrderedEnumerable<Monster> ordered = priority.HasFlag(HuntPriorities.Close)
+                ? alive.OrderBy(x => x.Cell == currentCell ? 0 : 1)
+                : alive.OrderBy(_ => 0);
             if (priority.HasFlag(HuntPriorities.HighHP))
-                ordered = ordered.OrderByDescending(x => x.HP);
+                ordered = ordered.ThenByDescending(x => x.HP);
             else if (priority.HasFlag(HuntPriorities.LowHP))
-                ordered = ordered.OrderBy(x => x.HP);
-            if (priority.HasFlag(HuntPriorities.Close))
-                ordered = ordered.OrderBy(x => x.Cell == Player.Cell ? 0 : 1);
-            List<Monster> targets = ordered.Where(m => m.ID == id && m.Alive).ToList();
+                ordered = ordered.ThenBy(x => x.HP);
+            List<Monster> targets = ordered.ToList();
             foreach (Monster target in targets)
             {
                 if (token?.IsCancellationRequested ?? false)

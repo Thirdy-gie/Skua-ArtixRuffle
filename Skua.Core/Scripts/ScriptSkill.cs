@@ -183,16 +183,19 @@ public partial class ScriptSkill : IScriptSkill
 
     public void SetProvider(ISkillProvider provider)
     {
+        _lastRank = -1;
         _provider = OverrideProvider = provider;
     }
 
     public void UseBaseProvider()
     {
+        _lastRank = -1;
         _provider = BaseProvider;
     }
 
     public void LoadAdvanced(string className, bool autoEquip, ClassUseMode useMode = ClassUseMode.Base)
     {
+        _lastRank = -1;
         if (className == "generic")
         {
             ResetComboOnTargetChange = false;
@@ -278,10 +281,24 @@ public partial class ScriptSkill : IScriptSkill
     }
 
     private int _lastRank = -1;
+    private long _lastLoadedCheckTick;
+    private bool _cachedLoaded;
     private SkillInfo[] _playerSkills = null!;
+
+    private bool IsPlayerLoadedFast()
+    {
+        long now = Environment.TickCount64;
+        if (_cachedLoaded && (now - _lastLoadedCheckTick) < 1000)
+            return true;
+        _cachedLoaded = Player.Loaded;
+        _lastLoadedCheckTick = now;
+        return _cachedLoaded;
+    }
 
     private async Task _Timer(CancellationToken token)
     {
+        _lastRank = -1;
+        _cachedLoaded = false;
         SkillInfo[]? playerSkills = Player.Skills;
         if (playerSkills is not null && playerSkills.Length > 0)
             _playerSkills = playerSkills;
@@ -300,6 +317,7 @@ public partial class ScriptSkill : IScriptSkill
 
                 if (!Player.Alive)
                 {
+                    _cachedLoaded = false;
                     _provider?.OnPlayerDeath();
                 }
 
@@ -309,10 +327,10 @@ public partial class ScriptSkill : IScriptSkill
 
                 // if the player has target or bot attack without target option is on
                 // then activate the skills
-                if ((Options.AttackWithoutTarget && Player is { Loaded: true, Playing: true }) || Player is { HasTarget: true, Loaded: true, Playing: true })
+                if (Player.Playing && IsPlayerLoadedFast() && (Options.AttackWithoutTarget || Player.HasTarget))
                 {
                     // No skill can be used while the global cooldown runs, and a turn taken then would only skip the
-                    // next skill: take turns only when it is over, and sleep until it ends (at most SkillInterval at a time).
+                    // next skill: take turns only when it is over, and sleep until it ends (down to 15ms precision).
                     int globalCooldown = GlobalCooldownRemaining();
                     if (globalCooldown <= 0)
                     {
@@ -321,7 +339,7 @@ public partial class ScriptSkill : IScriptSkill
                     }
 
                     if (globalCooldown > 0)
-                        delay = Math.Min(globalCooldown, SkillInterval);
+                        delay = Math.Clamp(globalCooldown, 15, SkillInterval);
                 }
             }
             catch (Exception e) when (e is not OperationCanceledException)
@@ -341,10 +359,9 @@ public partial class ScriptSkill : IScriptSkill
     /// <returns>How long to sleep before the next turn, in milliseconds, if no global cooldown is running.</returns>
     private int _Poll(CancellationToken token)
     {
-        // if the current player has skills and the current class rank is different from the last rank
-        // then update the skills since classes will enable a certain skill base on the rank
-        // Also refresh if _playerSkills is null
-        if (Player.CurrentClassRank > _lastRank || _playerSkills is null)
+        // Only query CurrentClassRank until Rank 10 (or if skills aren't loaded yet); avoids redundant IPC every tick.
+        int currentRank = _lastRank >= 10 && _playerSkills is not null ? _lastRank : Player.CurrentClassRank;
+        if (currentRank > _lastRank || _playerSkills is null)
         {
             // Update the player skills skills
             SkillInfo[]? playerSkills = Player.Skills;
@@ -366,7 +383,7 @@ public partial class ScriptSkill : IScriptSkill
         }
 
         // Store the last rank if the player is ranking up
-        _lastRank = Player.CurrentClassRank;
+        _lastRank = currentRank;
         if (token.IsCancellationRequested)
             return SkillInterval;
 
@@ -404,7 +421,7 @@ public partial class ScriptSkill : IScriptSkill
                     {
                         break;
                     }
-                    UseSkill(skillS);
+                    UseSkill(skillS, alreadyVerifiedUsable: canUse);
                     return SkillInterval;
 
                 case null:
@@ -422,13 +439,13 @@ public partial class ScriptSkill : IScriptSkill
         return soonest == int.MaxValue ? SkillInterval : Math.Min(soonest, SkillInterval);
 
         // This method will activate a skill
-        void UseSkill(int skill)
+        void UseSkill(int skill, bool alreadyVerifiedUsable)
         {
             switch (SkillUseMode)
             {
                 // if SkillUseMode is UseIfAvailable then use skills without waiting for cooldown
                 case SkillUseMode.UseIfAvailable:
-                    if (Usable(skill) && !Combat.StopAttacking)
+                    if ((alreadyVerifiedUsable || Usable(skill)) && !Combat.StopAttacking)
                         this.UseSkill(skill);
                     break;
 
@@ -500,12 +517,20 @@ public partial class ScriptSkill : IScriptSkill
 
     private volatile bool _counterAttackActive;
     private long _counterAttackFades;
+    private readonly ManualResetEventSlim _counterFadeEvent = new(true);
 
     private void CounterAttack(ScriptSkill recipient, CounterAttackMessage message)
     {
         recipient._counterAttackActive = !message.Faded;
         if (message.Faded)
+        {
             Interlocked.Increment(ref recipient._counterAttackFades);
+            recipient._counterFadeEvent.Set();
+        }
+        else
+        {
+            recipient._counterFadeEvent.Reset();
+        }
     }
 
     /// <summary>
@@ -520,9 +545,19 @@ public partial class ScriptSkill : IScriptSkill
         Stopwatch waited = Stopwatch.StartNew();
         while (!token.IsCancellationRequested && Combat.StopAttacking && Interlocked.Read(ref _counterAttackFades) == fades)
         {
-            if (waited.ElapsedMilliseconds >= (_counterAttackActive ? CounterAttackSafetyMs : StopAttackingFallbackMs))
+            long limit = _counterAttackActive ? CounterAttackSafetyMs : StopAttackingFallbackMs;
+            long remaining = limit - waited.ElapsedMilliseconds;
+            if (remaining <= 0)
                 return true;
-            token.WaitHandle.WaitOne(50);
+            try
+            {
+                if (_counterFadeEvent.Wait((int)Math.Min(100, remaining), token))
+                    break;
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
         return !_counterAttackActive;
     }

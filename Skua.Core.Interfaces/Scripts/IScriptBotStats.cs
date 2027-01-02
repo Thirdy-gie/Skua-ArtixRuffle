@@ -74,6 +74,25 @@ public interface IScriptBotStats : INotifyPropertyChanged
     /// </summary>
     int BankFreeSpace { get; }
 
+    /// <summary>
+    /// Live rate of monsters killed per minute.
+    /// </summary>
+    string KillsPerMin { get; }
+
+    /// <summary>
+    /// Live rate of drops picked up per minute.
+    /// </summary>
+    string DropsPerMin { get; }
+
+    /// <summary>
+    /// Live rate of quests completed per hour.
+    /// </summary>
+    string QuestsPerHour { get; }
+
+    /// <summary>
+    /// Smoothed Flash/Ruffle bridge round-trip latency formatted in milliseconds.
+    /// </summary>
+    string BridgeLatency { get; }
 
     /// <summary>
     /// Resets all values.

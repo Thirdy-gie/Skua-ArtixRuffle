@@ -130,7 +130,16 @@ public partial class ScriptQuest : ObservableRecipient, IScriptQuest
 
     public Quest? EnsureLoad(int id)
     {
-        Wait.ForTrue(() => Tree.Contains(x => x.ID == id), () => Load(id), 20, 1000);
+        int attempt = 0;
+        Wait.ForTrue(
+            () => Tree.Contains(x => x.ID == id),
+            () =>
+            {
+                if (attempt++ % 4 == 0)
+                    Load(id);
+            },
+            80,
+            250);
         return Tree.Find(q => q.ID == id)!;
     }
 
@@ -150,19 +159,15 @@ public partial class ScriptQuest : ObservableRecipient, IScriptQuest
     public void Accept(params int[] ids)
     {
         foreach (int t in ids)
-        {
             Accept(t);
-            Thread.Sleep(Options.ActionDelay);
-        }
     }
 
     public bool EnsureAccept(int id)
     {
         for (int i = 0; i < Options.QuestAcceptAndCompleteTries; i++)
         {
-            Accept(id);
-            if (IsInProgress(id))
-                break;
+            if (Accept(id))
+                return true;
             Thread.Sleep(Options.ActionDelay);
         }
         return IsInProgress(id);
@@ -171,10 +176,7 @@ public partial class ScriptQuest : ObservableRecipient, IScriptQuest
     public void EnsureAccept(params int[] ids)
     {
         foreach (int t in ids)
-        {
             EnsureAccept(t);
-            Thread.Sleep(Options.ActionDelay);
-        }
     }
 
     public bool Complete(int id, int itemId = -1, bool special = false)
@@ -188,10 +190,7 @@ public partial class ScriptQuest : ObservableRecipient, IScriptQuest
     public void Complete(params int[] ids)
     {
         foreach (int t in ids)
-        {
             Complete(t);
-            Thread.Sleep(Options.ActionDelay);
-        }
     }
 
     public bool EnsureComplete(int id, int itemId = -1, bool special = false)
@@ -206,9 +205,8 @@ public partial class ScriptQuest : ObservableRecipient, IScriptQuest
             return;
         for (int i = 0; i < Options.QuestAcceptAndCompleteTries; i++)
         {
-            Complete(id, itemId, special);
-            if (!IsInProgress(id))
-                break;
+            if (Complete(id, itemId, special))
+                return;
             Thread.Sleep(Options.ActionDelay);
         }
     }
@@ -216,10 +214,7 @@ public partial class ScriptQuest : ObservableRecipient, IScriptQuest
     public void EnsureComplete(params int[] ids)
     {
         foreach (int t in ids)
-        {
             EnsureComplete(t);
-            Thread.Sleep(Options.ActionDelay);
-        }
     }
 
     [MethodCallBinding("world.isQuestInProgress", GameFunction = true)]

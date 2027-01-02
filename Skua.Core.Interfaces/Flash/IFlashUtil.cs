@@ -48,6 +48,11 @@ public interface IFlashUtil : IDisposable
         set { }
     }
 
+    /// <summary>
+    /// Smoothed round-trip latency in milliseconds for Flash/Ruffle bridge calls.
+    /// </summary>
+    double BridgeLatencyMs => 0;
+
     void InitializeFlash();
 
     /// <summary>
