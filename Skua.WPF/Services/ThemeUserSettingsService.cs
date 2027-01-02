@@ -110,6 +110,12 @@ public class ThemeUserSettingsService : ObservableObject
         }
 
         _paletteHelper.SetTheme(theme);
+        if (themeItem.BaseTheme is MaterialDesignDarkTheme && System.Windows.Application.Current?.Resources is { } res)
+        {
+            res["MaterialDesignSnackbarBackground"] = new SolidColorBrush(Color.FromRgb(0x16, 0x1A, 0x24));
+            res["MaterialDesignSnackbarMouseOver"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x24, 0x34));
+            res["MaterialDesignSnackbarRipple"] = new SolidColorBrush(Color.FromArgb(0x40, 0xD9, 0xA7, 0x4A));
+        }
         CurrentTheme = themeItem;
     }
 

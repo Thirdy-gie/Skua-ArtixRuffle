@@ -396,10 +396,17 @@
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer
+        Background="{StaticResource ArtixCanvasBrush}"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
         <DataGrid
             Name="PropertiesGrid"
+            AlternatingRowBackground="{StaticResource ArtixChromeBrush}"
             AutoGenerateColumns="False"
+            Background="{StaticResource ArtixSurfaceBrush}"
+            BorderBrush="{StaticResource ArtixBorderSubtleBrush}"
+            BorderThickness="1"
             CanUserReorderColumns="False"
             CanUserResizeRows="False"
             FrozenColumnCount="1"
@@ -407,6 +414,7 @@
             HorizontalScrollBarVisibility="Disabled"
             ItemsSource="{Binding Source={StaticResource PropertiesSource}}"
             PreviewKeyUp="OnUIElementPreviewKeyUp"
+            RowBackground="{StaticResource ArtixSurfaceBrush}"
             SelectionMode="Single"
             SelectionUnit="Cell"
             ToggleButton.Checked="OnToggleButtonIsCheckedChanged"

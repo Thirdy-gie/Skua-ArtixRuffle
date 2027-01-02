@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Messaging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -20,6 +21,7 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using System.Xml.Linq;
 
 namespace Skua.WPF.Flash;
@@ -76,7 +78,10 @@ public class RuffleFlashUtil : IFlashUtil
                 string? dir = Path.GetDirectoryName(BridgeLogPath);
                 if (!string.IsNullOrEmpty(dir))
                     Directory.CreateDirectory(dir);
-                File.AppendAllText(BridgeLogPath, $"{DateTime.UtcNow:O} {message}{Environment.NewLine}");
+                FileInfo fi = new(BridgeLogPath);
+                if (fi.Exists && fi.Length > 2 * 1024 * 1024)
+                    File.WriteAllText(BridgeLogPath, string.Empty);
+                File.AppendAllText(BridgeLogPath, $"{DateTime.UtcNow:O} [PID={Environment.ProcessId}] {message}{Environment.NewLine}");
             }
         }
         catch { }
@@ -239,15 +244,6 @@ public class RuffleFlashUtil : IFlashUtil
 
         try
         {
-            try
-            {
-                string? dir = Path.GetDirectoryName(BridgeLogPath);
-                if (!string.IsNullOrEmpty(dir))
-                    Directory.CreateDirectory(dir);
-                File.WriteAllText(BridgeLogPath, string.Empty);
-            }
-            catch { }
-
             Process proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start Artix BattleOn Engine.");
             _engineProcess = proc;
             _job.AddProcess(proc);
@@ -812,6 +808,7 @@ public class RuffleFlashUtil : IFlashUtil
             Call("setGameObject", "litePreference.data.sCrowd", "off");
             foreach (string path in BlockedAntiLagLitePaths)
                 Call("setGameObject", path, false);
+            SyncVisualGameOptionsUi(enabled: false);
             if (reassertAfterDelay)
             {
                 // Re-assert world.showAnimations once more after initUserDatas finishes loading server prefs (ia1 bit 17)
@@ -824,6 +821,32 @@ public class RuffleFlashUtil : IFlashUtil
         {
             LogBridge($"RestoreFullVisualsAndAnimationsAsync warning: {ex.Message}");
         }
+    }
+
+    private static void SyncVisualGameOptionsUi(bool enabled)
+    {
+        try
+        {
+            Dispatcher? dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null || dispatcher.HasShutdownStarted)
+                return;
+
+            _ = dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    IScriptOption? options = Ioc.Default.GetService<IScriptOption>();
+                    if (options is null)
+                        return;
+                    if (options.HidePlayers != enabled)
+                        options.HidePlayers = enabled;
+                    if (options.DisableFX != enabled)
+                        options.DisableFX = enabled;
+                }
+                catch { }
+            });
+        }
+        catch { }
     }
 
     private static object? ConvertReturnToken(JToken? token, Type targetType)

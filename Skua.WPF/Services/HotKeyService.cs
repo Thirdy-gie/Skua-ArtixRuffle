@@ -76,8 +76,15 @@ public class HotKeyService : IHotKeyService, IDisposable
 
         EventManager.RegisterClassHandler(typeof(TextBoxBase), UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => _wpfTextInputFocused = true));
         EventManager.RegisterClassHandler(typeof(TextBoxBase), UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => _wpfTextInputFocused = false));
+        EventManager.RegisterClassHandler(typeof(TextBoxBase), FrameworkElement.UnloadedEvent, new RoutedEventHandler((_, _) => _wpfTextInputFocused = false));
         EventManager.RegisterClassHandler(typeof(PasswordBox), UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => _wpfTextInputFocused = true));
         EventManager.RegisterClassHandler(typeof(PasswordBox), UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => _wpfTextInputFocused = false));
+        EventManager.RegisterClassHandler(typeof(PasswordBox), FrameworkElement.UnloadedEvent, new RoutedEventHandler((_, _) => _wpfTextInputFocused = false));
+        EventManager.RegisterClassHandler(typeof(Window), UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
+        {
+            if (e.NewFocus is not TextBoxBase and not PasswordBox)
+                _wpfTextInputFocused = false;
+        }));
     }
 
     public bool IsSuspended
@@ -269,7 +276,7 @@ public class HotKeyService : IHotKeyService, IDisposable
                         }
                     }
 
-                    if (candidateExists && IsSkuaOrEngineForeground(out uint fgPid))
+                    if (candidateExists && IsSkuaOrEngineForeground(out IntPtr fgHwnd, out uint fgPid, out uint fgThreadId))
                     {
                         ModifierKeys currentModifiers = GetCurrentModifiers();
                         HookBinding? matched = null;
@@ -282,7 +289,7 @@ public class HotKeyService : IHotKeyService, IDisposable
                             }
                         }
 
-                        if (matched is not null && !ShouldDeferToTextInput(matched, fgPid))
+                        if (matched is not null && !ShouldDeferToTextInput(matched, fgHwnd, fgPid, fgThreadId))
                         {
                             long now = Environment.TickCount64;
                             if (_lastTriggeredTicks.TryGetValue(vkCode, out long lastTick) && (now - lastTick) < RepeatSuppressMs)
@@ -318,14 +325,15 @@ public class HotKeyService : IHotKeyService, IDisposable
         return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
     }
 
-    private bool IsSkuaOrEngineForeground(out uint foregroundPid)
+    private bool IsSkuaOrEngineForeground(out IntPtr foregroundHwnd, out uint foregroundPid, out uint foregroundThreadId)
     {
+        foregroundHwnd = GetForegroundWindow();
         foregroundPid = 0;
-        IntPtr fg = GetForegroundWindow();
-        if (fg == IntPtr.Zero)
+        foregroundThreadId = 0;
+        if (foregroundHwnd == IntPtr.Zero)
             return false;
 
-        GetWindowThreadProcessId(fg, out foregroundPid);
+        foregroundThreadId = GetWindowThreadProcessId(foregroundHwnd, out foregroundPid);
         if (foregroundPid == (uint)Environment.ProcessId)
             return true;
 
@@ -345,7 +353,7 @@ public class HotKeyService : IHotKeyService, IDisposable
         return mods;
     }
 
-    private static bool ShouldDeferToTextInput(HookBinding binding, uint fgPid)
+    private static bool ShouldDeferToTextInput(HookBinding binding, IntPtr fgHwnd, uint fgPid, uint fgThreadId)
     {
         // Function keys (F1-F24) and Ctrl/Alt shortcuts never conflict with typing in text fields.
         if (binding.Modifiers.HasFlag(ModifierKeys.Control) || binding.Modifiers.HasFlag(ModifierKeys.Alt))
@@ -353,11 +361,40 @@ public class HotKeyService : IHotKeyService, IDisposable
         if (binding.Key is >= Key.F1 and <= Key.F24)
             return false;
 
-        // Avoid hijacking unmodified typing keys when typing inside a WPF TextBox / PasswordBox in Skua.
-        if (fgPid == (uint)Environment.ProcessId && _wpfTextInputFocused)
-            return true;
+        // If the foreground window is not a Skua WPF window, never defer.
+        if (fgPid != (uint)Environment.ProcessId)
+            return false;
 
-        return false;
+        // Verify the actual Win32 keyboard-focused HWND on the foreground thread.
+        // When the user clicks into the docked cross-process Artix Ruffle child HWND,
+        // hwndFocus belongs to the Ruffle process (not Skua), so we are NOT in a WPF TextBox.
+        GUITHREADINFO guiInfo = new() { cbSize = (uint)Marshal.SizeOf<GUITHREADINFO>() };
+        if (GetGUIThreadInfo(fgThreadId, ref guiInfo))
+        {
+            IntPtr focusHwnd = guiInfo.hwndFocus;
+            if (focusHwnd != IntPtr.Zero)
+            {
+                GetWindowThreadProcessId(focusHwnd, out uint focusPid);
+                if (focusPid != (uint)Environment.ProcessId)
+                {
+                    _wpfTextInputFocused = false;
+                    return false;
+                }
+            }
+            else
+            {
+                // No Win32 control has focus on the foreground thread (e.g. after closing/hiding a dialog).
+                _wpfTextInputFocused = false;
+                return false;
+            }
+        }
+
+        // Also never hijack Insert / PageUp / PageDown / Pause / PrintScreen hotkeys even when a single-line search box has focus.
+        if (binding.Key is Key.Insert or Key.Next or Key.Prior or Key.Pause or Key.PrintScreen)
+            return false;
+
+        // Avoid hijacking unmodified typing keys when actively typing inside a WPF TextBox / PasswordBox in Skua.
+        return _wpfTextInputFocused;
     }
 
     private void ClearRegisteredBindings()
@@ -537,8 +574,35 @@ public class HotKeyService : IHotKeyService, IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GUITHREADINFO
+    {
+        public uint cbSize;
+        public uint flags;
+        public IntPtr hwndActive;
+        public IntPtr hwndFocus;
+        public IntPtr hwndCapture;
+        public IntPtr hwndMenuOwner;
+        public IntPtr hwndMoveSize;
+        public IntPtr hwndCaret;
+        public RECT rcCaret;
+    }
+
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO lpgui);
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);

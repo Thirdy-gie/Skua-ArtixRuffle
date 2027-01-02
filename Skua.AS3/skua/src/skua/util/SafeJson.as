@@ -1,5 +1,6 @@
 package skua.util {
 import flash.events.Event;
+import flash.utils.describeType;
 
 public class SafeJson {
     private static const MAX_DEPTH:int = 12;
@@ -11,12 +12,45 @@ public class SafeJson {
         if (val is Event) {
             return stringifyEvent(val);
         }
+        if (val is Class) {
+            return stringifyClass(val as Class);
+        }
         try {
             return JSON.stringify(val);
         } catch (ex:Error) {
             return fallbackStringify(val, 0);
         }
         return "null";
+    }
+
+    private static function stringifyClass(cls:Class):String {
+        var out:Object = {};
+        try {
+            var desc:XML = describeType(cls);
+            var c:XML;
+            var name:String;
+            for each (c in desc.constant) {
+                name = String(c.@name);
+                if (name && name != "prototype") {
+                    try { out[name] = cls[name]; } catch (ce:Error) {}
+                }
+            }
+            for each (c in desc.variable) {
+                name = String(c.@name);
+                if (name && name != "prototype") {
+                    try { out[name] = cls[name]; } catch (ve:Error) {}
+                }
+            }
+            for each (c in desc.accessor) {
+                var access:String = String(c.@access);
+                name = String(c.@name);
+                if (name && name != "prototype" && (access == "readonly" || access == "readwrite")) {
+                    try { out[name] = cls[name]; } catch (ae:Error) {}
+                }
+            }
+        } catch (ex:Error) {
+        }
+        return stringify(out);
     }
 
     public static function stringifyEvent(evt:*):String {

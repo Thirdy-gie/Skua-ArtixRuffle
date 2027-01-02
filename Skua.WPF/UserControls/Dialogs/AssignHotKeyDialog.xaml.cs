@@ -31,15 +31,30 @@ public partial class AssignHotKeyDialog : UserControl
     private void AssignHotKeyDialog_Loaded(object sender, RoutedEventArgs e)
     {
         _window = Window.GetWindow(this);
+        if (_window is not null)
+            _window.Closed += _window_Closed;
         _vm = DataContext as AssignHotKeyDialogViewModel;
         _hotKeyService = Ioc.Default.GetService<IHotKeyService>();
         Loaded -= AssignHotKeyDialog_Loaded;
     }
 
+    private void _window_Closed(object? sender, EventArgs e)
+    {
+        CleanupCapture();
+    }
+
     private void AssignHotKeyDialog_Unloaded(object sender, RoutedEventArgs e)
     {
+        CleanupCapture();
+    }
+
+    private void CleanupCapture()
+    {
         if (_window is not null)
+        {
             _window.KeyDown -= _window_KeyDown;
+            _window.Closed -= _window_Closed;
+        }
         if (_hotKeyService is not null)
             _hotKeyService.IsSuspended = false;
     }

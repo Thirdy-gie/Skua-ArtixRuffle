@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Skua.Core.Interfaces;
 using Skua.Core.Messaging;
+using Skua.Core.ViewModels;
 using System.Runtime.InteropServices;
 
 namespace Skua.Core.AppStartup;
@@ -88,11 +89,13 @@ internal class HotKeys
 
     private static void ToggleScript()
     {
+        _ = Ioc.Default.GetRequiredService<ScriptLoaderViewModel>();
         StrongReferenceMessenger.Default.Send<ToggleScriptMessage, int>((int)MessageChannels.ScriptStatus);
     }
 
     private static void LoadScript()
     {
+        _ = Ioc.Default.GetRequiredService<ScriptLoaderViewModel>();
         StrongReferenceMessenger.Default.Send<LoadScriptMessage, int>(new(null), (int)MessageChannels.ScriptStatus);
     }
 

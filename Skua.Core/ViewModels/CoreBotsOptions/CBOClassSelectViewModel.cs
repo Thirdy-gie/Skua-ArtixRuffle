@@ -11,9 +11,10 @@ public partial class CBOClassSelectViewModel : ObservableObject, IManageCBOption
 {
     private const string CurrentClassOption = "[Current]";
 
-    public CBOClassSelectViewModel(IScriptInventory inventory, IAdvancedSkillContainer advancedSkills, IScriptPlayer player)
+    public CBOClassSelectViewModel(IScriptInventory inventory, IScriptBank bank, IAdvancedSkillContainer advancedSkills, IScriptPlayer player)
     {
         _inventory = inventory;
+        _bank = bank;
         _advancedSkills = advancedSkills;
         _player = player;
     }
@@ -377,20 +378,16 @@ public partial class CBOClassSelectViewModel : ObservableObject, IManageCBOption
     private bool _useBossEquipment;
 
     private readonly IScriptInventory _inventory;
+    private readonly IScriptBank _bank;
     private readonly IAdvancedSkillContainer _advancedSkills;
     private readonly IScriptPlayer _player;
 
     private void SortPlayerClasses()
     {
-        if (PlayerClasses.Count <= 1)
-        {
-            OnPropertyChanged(nameof(PlayerClasses));
-            return;
-        }
-
         List<string> sortedClasses = PlayerClasses
-            .Where(name => name != CurrentClassOption)
-            .OrderBy(name => name, System.StringComparer.OrdinalIgnoreCase)
+            .Where(name => !string.IsNullOrWhiteSpace(name) && name != CurrentClassOption)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         PlayerClasses = new List<string> { CurrentClassOption };
@@ -417,20 +414,40 @@ public partial class CBOClassSelectViewModel : ObservableObject, IManageCBOption
         }
     }
 
-    [RelayCommand]
-    private void ReloadClasses()
+    private void PopulateClasses(params string?[] preserve)
     {
-        PlayerClasses = new List<string> { CurrentClassOption };
+        HashSet<string> classes = new(StringComparer.OrdinalIgnoreCase);
         if (_inventory.Items is not null)
         {
             foreach (InventoryItem item in _inventory.Items)
             {
                 if (item.Category == ItemCategory.Class && item.EnhancementLevel > 0)
-                    PlayerClasses.Add(item.Name);
+                    classes.Add(item.Name);
             }
         }
+        if (_bank.Items is not null)
+        {
+            foreach (InventoryItem item in _bank.Items)
+            {
+                if (item.Category == ItemCategory.Class && item.EnhancementLevel > 0)
+                    classes.Add(item.Name);
+            }
+        }
+        foreach (string? kept in preserve)
+        {
+            if (!string.IsNullOrWhiteSpace(kept) && kept != CurrentClassOption)
+                classes.Add(kept);
+        }
 
-        SortPlayerClasses();
+        PlayerClasses = new List<string> { CurrentClassOption };
+        PlayerClasses.AddRange(classes.OrderBy(name => name, StringComparer.OrdinalIgnoreCase));
+        OnPropertyChanged(nameof(PlayerClasses));
+    }
+
+    [RelayCommand]
+    private void ReloadClasses()
+    {
+        PopulateClasses();
 
         SoloUseModes = new();
         SelectedSoloClass = null;
@@ -457,7 +474,7 @@ public partial class CBOClassSelectViewModel : ObservableObject, IManageCBOption
         string? soloClass = SelectedSoloClass, farmClass = SelectedFarmClass, dodgeClass = SelectedDodgeClass, bossClass = SelectedBossClass;
         ClassUseMode? soloMode = SelectedSoloUseMode, farmMode = SelectedFarmUseMode, dodgeMode = SelectedDodgeUseMode, bossMode = SelectedBossUseMode;
 
-        ReloadClasses();
+        PopulateClasses(soloClass, farmClass, dodgeClass, bossClass);
 
         SelectedSoloClass = soloClass;
         SelectedSoloUseMode = soloMode;

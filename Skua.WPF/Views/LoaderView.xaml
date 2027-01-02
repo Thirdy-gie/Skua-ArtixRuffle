@@ -189,11 +189,14 @@
             Grid.Column="0"
             Grid.ColumnSpan="3"
             d:Visibility="Hidden"
+            Background="#FF161A24"
+            Foreground="{StaticResource ArtixTextPrimaryBrush}"
             IsActive="{Binding IsLoading}">
             <materialDesign:SnackbarMessage
                 ActionCommand="{Binding CancelQuestLoadCommand}"
                 ActionContent="{materialDesign:PackIcon Kind=CancelBoxOutline}"
-                Content="{Binding ProgressReport}" />
+                Content="{Binding ProgressReport}"
+                Foreground="{StaticResource ArtixTextPrimaryBrush}" />
         </materialDesign:Snackbar>
     </Grid>
 </UserControl>

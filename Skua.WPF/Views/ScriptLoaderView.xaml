@@ -57,8 +57,19 @@
                     FontSize="16"
                     FontWeight="SemiBold"
                     Foreground="{StaticResource ArtixTextPrimaryBrush}"
-                    Text="{Binding LoadedScript, FallbackValue='No script loaded'}"
-                    TextTrimming="CharacterEllipsis" />
+                    TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding LoadedScript, TargetNullValue='No script loaded', FallbackValue='No script loaded'}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding LoadedScript}" Value="">
+                                    <Setter Property="Text" Value="No script loaded" />
+                                    <Setter Property="Foreground" Value="{StaticResource ArtixTextMutedBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </StackPanel>
         </Border>
 

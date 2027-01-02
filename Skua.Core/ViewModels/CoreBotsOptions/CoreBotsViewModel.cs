@@ -24,8 +24,9 @@ public partial class CoreBotsViewModel : BotControlViewModelBase
 
     protected override void OnDeactivated()
     {
-        // Auto-save when closing the window
-        if (!string.IsNullOrEmpty(_player.Username))
+        // Auto-save when closing the window, but only if we actually loaded this player's profile
+        if (!string.IsNullOrEmpty(_player.Username)
+            && string.Equals(_loadedPlayer, _player.Username, StringComparison.OrdinalIgnoreCase))
         {
             SaveInternal(showDialog: false);
         }
@@ -34,6 +35,7 @@ public partial class CoreBotsViewModel : BotControlViewModelBase
 
     private readonly IScriptPlayer _player;
     private readonly IDialogService _dialogService;
+    private string _loadedPlayer = string.Empty;
     private Dictionary<string, Dictionary<string, string>> _readValues = new();
 
     [ObservableProperty]
@@ -69,6 +71,7 @@ public partial class CoreBotsViewModel : BotControlViewModelBase
                 cbo.Save(bob);
         }
         File.WriteAllText(ClientFileSources.SkuaOptionsDIR + $@"\CBO_Storage({_player.Username}).txt", bob.ToString());
+        _loadedPlayer = _player.Username;
         if (showDialog)
         {
             _dialogService.ShowMessageBox($@"Saved to \options\CBO_Storage({_player.Username}).txt", "Save Successful!");
@@ -83,24 +86,22 @@ public partial class CoreBotsViewModel : BotControlViewModelBase
         {
             _dialogService.ShowMessageBox("Login first so that we can fetch your username to load the options file.", "Load");
             CurrentPlayer = string.Empty;
+            _loadedPlayer = string.Empty;
             return;
         }
 
         CurrentPlayer = _player.Username;
-        if (_readValues.ContainsKey(_player.Username))
-        {
-            SetValues(_readValues[_player.Username]);
-            return;
-        }
+        _loadedPlayer = _player.Username;
 
-        if (!File.Exists(ClientFileSources.SkuaOptionsDIR + $@"\CBO_Storage({_player.Username}).txt"))
+        string path = ClientFileSources.SkuaOptionsDIR + $@"\CBO_Storage({_player.Username}).txt";
+        if (!File.Exists(path))
             return;
 
-        Dictionary<string, string> optionsDict = ReadValues(File.ReadAllLines(ClientFileSources.SkuaOptionsDIR + $@"\CBO_Storage({_player.Username}).txt"));
+        Dictionary<string, string> optionsDict = ReadValues(File.ReadAllLines(path));
 
         SetValues(optionsDict);
 
-        _readValues.Add(_player.Username, optionsDict);
+        _readValues[_player.Username] = optionsDict;
     }
 
     private Dictionary<string, string> ReadValues(IEnumerable<string> lines)
@@ -108,9 +109,9 @@ public partial class CoreBotsViewModel : BotControlViewModelBase
         Dictionary<string, string> optionsDict = new();
         foreach (string option in lines)
         {
-            ReadOnlySpan<string> value = option.Split(_separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (value.Length == 2)
-                optionsDict.Add(value[0], value[1]);
+            string[] value = option.Split(_separator, 2, StringSplitOptions.TrimEntries);
+            if (value.Length == 2 && !string.IsNullOrWhiteSpace(value[0]))
+                optionsDict[value[0]] = value[1];
         }
         return optionsDict;
     }
